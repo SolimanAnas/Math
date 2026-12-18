@@ -194,6 +194,12 @@ h1 {
   --team-d: var(--blue-d);
 }
 
+.card.setup {
+  --team: var(--ink);
+  --team-d: var(--ink);
+  margin-bottom: 16px;
+}
+
 .card h2 {
   margin: 0 0 8px;
   font-size: 24px;
@@ -534,6 +540,10 @@ h1 {
   background: var(--ink);
   color: #fff;
   animation: shake 0.35s;
+}
+
+.half.out .ans:not(.bad):not(.show) {
+  opacity: 0.45;
 }
 
 .half.boosted .q {

@@ -34,9 +34,10 @@ Sources: [Math Duel: 2 Player Study Quiz](https://apps.apple.com/us/app/math-due
 
 ### Fix
 
-- [x] Each player picks their own level and operations, so an older and a younger child can play fair
+- [x] One shared setup and one shared question for both players; the first right answer wins the point
+- [x] Each side sees the answer choices in its own order, so nobody can copy where the other one taps
 - [x] Four answer choices with close wrong answers, so guessing does not pay
-- [x] A wrong answer shows the right one and pauses that player for a second
+- [x] A wrong answer locks that player out until the next question, and the right answer is shown before moving on
 - [x] Pause asks before leaving, nothing resets by accident
 - [x] Every operation free, no ads, no account
 
@@ -51,7 +52,8 @@ Sources: [Math Duel: 2 Player Study Quiz](https://apps.apple.com/us/app/math-due
 - [x] End screen with right, wrong, best streak and average answer time for each player
 - [x] True multi-touch: both players can tap at the same moment
 - [x] Works offline as an installable web app (PWA), screen stays awake during a match
-- [ ] Adaptive level that adjusts to each child during the match
+- [ ] Optional handicap for siblings of different ages (separate level per player)
+- [ ] Adaptive level that adjusts to the players during the match
 - [ ] Solo mode against a friendly computer player
 - [ ] Practice mode with no timer, focused on one times table
 - [ ] Parent corner: progress over time, weakest facts, daily goal

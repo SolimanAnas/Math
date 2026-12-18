@@ -1,14 +1,15 @@
 # Number Clash (تحدي الأرقام)
 
 A two-player math duel for kids, played on one phone laid flat between them.
-Each right answer pushes the star towards the rival's gate. First to reach the gate,
+Both players get the same question, and the first right answer pushes the star towards the rival's gate. First to reach the gate,
 or the higher score when time runs out, wins.
 
 ## Features
 
 - Split screen with the top half facing the other player, true multi-touch
-- Separate level (Easy, Medium, Hard, Expert) and operations (+ − × ÷) for each player
-- Four answer choices; a wrong answer shows the right one
+- One shared setup: level (Easy, Medium, Hard, Expert) and operations (+ − × ÷)
+- Both players get the same question; the first right answer wins the point
+- Four answer choices, shuffled differently on each side; a wrong answer locks that player out until the next question
 - Missing-number questions from Medium up
 - Power-ups for three right in a row: Freeze and Double
 - English and Arabic (right to left), Western or Arabic-Indic digits

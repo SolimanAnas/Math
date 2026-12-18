@@ -15,7 +15,7 @@
   const FREEZE_MS = 3000;
   const BOOST_MS = 6000;
   const WRONG_PAUSE_MS = 1100;
-  const RIGHT_PAUSE_MS = 280;
+  const RIGHT_PAUSE_MS = 750;
   const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
   const $ = (s) => document.querySelector(s);
@@ -26,9 +26,11 @@
     sound: true,
     duration: 90,
     powers: true,
+    level: "easy",
+    ops: ["add", "sub"],
     players: [
-      { name: "", avatar: "fox", level: "easy", ops: ["add", "sub"] },
-      { name: "", avatar: "panda", level: "easy", ops: ["add", "sub"] },
+      { name: "", avatar: "fox" },
+      { name: "", avatar: "panda" },
     ],
   });
 
@@ -44,17 +46,21 @@
     if (typeof raw.sound === "boolean") s.sound = raw.sound;
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (DURATIONS.includes(raw.duration)) s.duration = raw.duration;
+    // Older saves kept a level and operations per player; take player 1's.
+    const first = Array.isArray(raw.players) && raw.players[0] ? raw.players[0] : {};
+    const level = raw.level ?? first.level;
+    const ops = raw.ops ?? first.ops;
+    if (LEVELS.includes(level)) s.level = level;
+    if (Array.isArray(ops)) {
+      const valid = OPS.filter((o) => ops.includes(o));
+      if (valid.length) s.ops = valid;
+    }
     if (Array.isArray(raw.players)) {
       raw.players.slice(0, 2).forEach((p, i) => {
         if (!p || typeof p !== "object") return;
         const d = s.players[i];
         if (typeof p.name === "string") d.name = p.name.slice(0, 12);
         if (AV.list.includes(p.avatar)) d.avatar = p.avatar;
-        if (LEVELS.includes(p.level)) d.level = p.level;
-        if (Array.isArray(p.ops)) {
-          const ops = OPS.filter((o) => p.ops.includes(o));
-          if (ops.length) d.ops = ops;
-        }
       });
     }
     return s;
@@ -188,18 +194,6 @@
           }" aria-label="${esc(t("av_" + a))}">${AV.svg(a)}</button>`,
       )
       .join("");
-    const levels = LEVELS.map(
-      (l, k) =>
-        `<button type="button" class="chip" data-act="level" data-p="${i}" data-v="${l}" aria-pressed="${
-          p.level === l
-        }"><b>${esc(t(l))}</b><small>${esc(fill(t(AGES[k].b ? "ages" : "agesUp"), AGES[k]))}</small></button>`,
-    ).join("");
-    const ops = OPS.map(
-      (o) =>
-        `<button type="button" class="chip op" data-act="op" data-p="${i}" data-v="${o}" aria-pressed="${p.ops.includes(
-          o,
-        )}"><span class="sym">${Q.SYMBOL[o]}</span>${esc(t(o))}</button>`,
-    ).join("");
     return `<article class="card p${i}">
       <h2>${esc(t(i ? "p2" : "p1"))} <small>${esc(t(i ? "seatBottom" : "seatTop"))}</small></h2>
       <label class="field"><span>${esc(t("name"))}</span>
@@ -207,6 +201,24 @@
           p.name,
         )}" placeholder="${esc(t(i ? "p2" : "p1"))}"></label>
       <div class="lbl">${esc(t("avatar"))}</div><div class="avatars">${avatars}</div>
+    </article>`;
+  }
+
+  function setupCard() {
+    const levels = LEVELS.map(
+      (l, k) =>
+        `<button type="button" class="chip" data-act="level" data-v="${l}" aria-pressed="${
+          settings.level === l
+        }"><b>${esc(t(l))}</b><small>${esc(fill(t(AGES[k].b ? "ages" : "agesUp"), AGES[k]))}</small></button>`,
+    ).join("");
+    const ops = OPS.map(
+      (o) =>
+        `<button type="button" class="chip op" data-act="op" data-v="${o}" aria-pressed="${settings.ops.includes(
+          o,
+        )}"><span class="sym">${Q.SYMBOL[o]}</span>${esc(t(o))}</button>`,
+    ).join("");
+    return `<article class="card setup">
+      <h2>${esc(t("setup"))} <small>${esc(t("setupHint"))}</small></h2>
       <div class="lbl">${esc(t("level"))}</div><div class="levels">${levels}</div>
       <div class="lbl">${esc(t("ops"))}</div><div class="ops">${ops}</div>
     </article>`;
@@ -273,6 +285,7 @@
       ],
       settings.sound,
     );
+    $("#setup").innerHTML = setupCard();
     $("#players").innerHTML = settings.players.map(playerCard).join("");
     renderHero();
   }
@@ -302,19 +315,19 @@
         p.avatar = v;
         break;
       case "level":
-        p.level = v;
+        settings.level = v;
         break;
       case "op":
-        if (p.ops.includes(v)) {
-          if (p.ops.length === 1) {
+        if (settings.ops.includes(v)) {
+          if (settings.ops.length === 1) {
             b.classList.remove("nope");
             void b.offsetWidth;
             b.classList.add("nope");
             return;
           }
-          p.ops = p.ops.filter((o) => o !== v);
+          settings.ops = settings.ops.filter((o) => o !== v);
         } else {
-          p.ops = OPS.filter((o) => o === v || p.ops.includes(o));
+          settings.ops = OPS.filter((o) => o === v || settings.ops.includes(o));
         }
         break;
       default:
@@ -342,6 +355,10 @@
     left: 0,
     last: 0,
     rope: 0,
+    q: null, // the shared question
+    order: [[], []], // each side sees the choices in its own order
+    qStart: 0,
+    nextAt: 0, // when the next question appears; 0 while a question is open
     pausedAt: 0,
     timer: 0,
     countTimers: [],
@@ -423,10 +440,7 @@
       streak: 0,
       best: 0,
       times: [],
-      q: null,
-      qStart: 0,
-      busy: true,
-      nextAt: 0,
+      out: false, // answered wrong, waits for the next question
       frozenUntil: 0,
       boostUntil: 0,
       power: null,
@@ -437,6 +451,8 @@
     clearTimers();
     G.p = [newPlayer(), newPlayer()];
     G.rope = 0;
+    G.q = null;
+    G.nextAt = 0;
     G.left = settings.duration;
     G.last = performance.now();
     $("#endBar").hidden = true;
@@ -445,9 +461,9 @@
       const p = settings.players[i];
       ui.ava.innerHTML = AV.svg(p.avatar);
       ui.name.textContent = playerName(i);
-      ui.lvl.textContent = t(p.level);
+      ui.lvl.textContent = t(settings.level);
       ui.result.hidden = true;
-      ui.half.classList.remove("frozen", "boosted", "won", "lost");
+      ui.half.classList.remove("frozen", "boosted", "won", "lost", "out");
       ui.expr.innerHTML = "";
       ui.answers.forEach((b) => {
         b.textContent = "";
@@ -475,8 +491,7 @@
           if (s === "go") {
             G.state = "play";
             G.last = performance.now();
-            nextQuestion(0);
-            nextQuestion(1);
+            nextQuestion();
             G.countTimers.push(
               setTimeout(() => G.ui.forEach((ui) => (ui.bubble.hidden = true)), 500),
             );
@@ -491,63 +506,89 @@
     G.countTimers = [];
   }
 
-  function nextQuestion(i) {
-    const p = G.p[i];
-    const cfg = settings.players[i];
-    p.q = Q.generate({ level: cfg.level, ops: cfg.ops, avoid: p.q && p.q.key });
-    p.qStart = performance.now();
-    p.busy = false;
-    p.nextAt = 0;
-    const ui = G.ui[i];
+  function shuffled(list) {
+    const out = list.slice();
+    for (let n = out.length - 1; n > 0; n--) {
+      const j = Math.floor(Math.random() * (n + 1));
+      [out[n], out[j]] = [out[j], out[n]];
+    }
+    return out;
+  }
+
+  // Both players get the same question; each side sees the choices in its own order,
+  // so nobody can copy where the other one taps.
+  function nextQuestion() {
+    G.q = Q.generate({ level: settings.level, ops: settings.ops, avoid: G.q && G.q.key });
+    G.qStart = performance.now();
+    G.nextAt = 0;
     const mark = settings.lang === "ar" ? "؟" : "?";
-    ui.expr.innerHTML = p.q.tokens
+    const expr = G.q.tokens
       .map((tok) =>
         tok === "?"
           ? `<span class="hole">${mark}</span>`
           : `<span>${esc(typeof tok === "number" ? num(tok) : tok)}</span>`,
       )
       .join("");
-    ui.answers.forEach((b, k) => {
-      b.className = "ans";
-      b.textContent = num(p.q.choices[k]);
+    G.ui.forEach((ui, i) => {
+      G.p[i].out = false;
+      G.order[i] = shuffled(G.q.choices);
+      ui.half.classList.remove("out");
+      ui.expr.innerHTML = expr;
+      ui.answers.forEach((b, k) => {
+        b.className = "ans";
+        b.textContent = num(G.order[i][k]);
+      });
     });
+  }
+
+  function showRight(i) {
+    const k = G.order[i].indexOf(G.q.answer);
+    const btn = G.ui[i].answers[k];
+    if (!btn.classList.contains("ok")) btn.classList.add("show");
   }
 
   function answer(i, k) {
     const now = performance.now();
     const p = G.p[i];
-    if (G.state !== "play" || !p || p.busy || p.frozenUntil > now) return;
+    if (G.state !== "play" || !p || !G.q || G.nextAt || p.out || p.frozenUntil > now) return;
     const ui = G.ui[i];
     const btn = ui.answers[k];
-    const value = p.q.choices[k];
-    p.busy = true;
+    const other = G.p[1 - i];
 
-    if (value === p.q.answer) {
+    if (G.order[i][k] === G.q.answer) {
+      // First right answer takes the point for both.
       const pts = p.boostUntil > now ? 2 : 1;
       p.score += pts;
       p.correct++;
       p.streak++;
       p.best = Math.max(p.best, p.streak);
-      p.times.push(now - p.qStart);
+      p.times.push(now - G.qStart);
+      other.streak = 0;
       G.rope = Math.max(-TARGET, Math.min(TARGET, G.rope + (i === 0 ? pts : -pts)));
       btn.classList.add("ok");
+      showRight(1 - i);
       sfx("ok");
       if (settings.powers && !p.power && p.streak % 3 === 0) {
         p.power = Math.random() < 0.5 ? "freeze" : "boost";
         sfx("power");
       }
-      p.nextAt = now + RIGHT_PAUSE_MS;
+      G.nextAt = now + RIGHT_PAUSE_MS;
       renderHud();
       if (Math.abs(G.rope) >= TARGET) finish();
     } else {
+      // A wrong answer locks this player out until the next question.
       p.wrong++;
       p.streak = 0;
+      p.out = true;
       btn.classList.add("bad");
-      const right = p.q.choices.indexOf(p.q.answer);
-      ui.answers[right].classList.add("show");
+      ui.half.classList.add("out");
       sfx("bad");
       buzz(60);
-      p.nextAt = now + WRONG_PAUSE_MS;
+      if (other.out) {
+        showRight(0);
+        showRight(1);
+        G.nextAt = now + WRONG_PAUSE_MS;
+      }
       renderHud();
     }
   }
@@ -606,9 +647,7 @@
     const now = performance.now();
     if (G.state === "play") {
       G.left -= (now - G.last) / 1000;
-      G.p.forEach((p, i) => {
-        if (p.nextAt && now >= p.nextAt) nextQuestion(i);
-      });
+      if (G.nextAt && now >= G.nextAt) nextQuestion();
       if (G.left <= 0) {
         G.left = 0;
         finish();
@@ -641,11 +680,11 @@
       return;
     }
     const gap = performance.now() - G.pausedAt;
+    if (G.nextAt) G.nextAt += gap;
+    G.qStart += gap;
     G.p.forEach((p) => {
-      if (p.nextAt) p.nextAt += gap;
       if (p.frozenUntil) p.frozenUntil += gap;
       if (p.boostUntil) p.boostUntil += gap;
-      p.qStart += gap;
     });
     G.last = performance.now();
     G.state = "play";
@@ -665,7 +704,7 @@
       const p = G.p[i];
       const avg = p.times.length ? p.times.reduce((x, y) => x + y, 0) / p.times.length / 1000 : 0;
       const title = winner === -1 ? t("draw") : winner === i ? t("win") : t("lose");
-      ui.half.classList.remove("frozen", "boosted");
+      ui.half.classList.remove("frozen", "boosted", "out");
       ui.half.classList.add(winner === i ? "won" : "lost");
       ui.result.innerHTML = `<span class="rava">${AV.svg(settings.players[i].avatar)}</span>
         <h2>${esc(title)}</h2>

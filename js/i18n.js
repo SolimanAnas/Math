@@ -35,8 +35,10 @@
       mul: "Multiply",
       div: "Divide",
       play: "Play!",
+      setup: "Match setup",
+      setupHint: "the same for both players",
       howTo:
-        "Lay the phone flat between you. Each right answer pushes the star one step. Three right in a row wins a power-up. A wrong answer shows the right one and costs you a second.",
+        "Lay the phone flat between you. You both get the same question, and the first right answer wins the point and pushes the star one step. A wrong answer locks you out until the next question. Three points in a row wins a power-up.",
       paused: "Paused",
       resume: "Resume",
       restart: "Restart",
@@ -92,8 +94,10 @@
       mul: "ضرب",
       div: "قسمة",
       play: "العب!",
+      setup: "إعداد المباراة",
+      setupHint: "واحد للاعبين معًا",
       howTo:
-        "ضعا الهاتف بينكما على الطاولة. كل إجابة صحيحة تدفع النجمة خطوة. ثلاث إجابات صحيحة متتالية تمنحك قدرة خاصة. الإجابة الخاطئة تُظهر الصحيحة وتوقفك ثانية.",
+        "ضعا الهاتف بينكما على الطاولة. يظهر لكما السؤال نفسه، وأول إجابة صحيحة تفوز بالنقطة وتدفع النجمة خطوة. الإجابة الخاطئة تُخرجك من السؤال حتى السؤال التالي. ثلاث نقاط متتالية تمنحك قدرة خاصة.",
       paused: "متوقف",
       resume: "استئناف",
       restart: "إعادة",
