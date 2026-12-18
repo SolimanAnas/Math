@@ -1,6 +1,6 @@
 /* Offline cache for Number Clash. Bump VERSION when files change. */
 const CACHE_PREFIX = "number-clash-v";
-const VERSION = `${CACHE_PREFIX}8`;
+const VERSION = `${CACHE_PREFIX}9`;
 const FILES = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const FILES = [
   "js/i18n.js",
   "js/questions.js",
   "js/practice.js",
+  "js/rewards.js",
   "js/avatars.js",
   "js/game.js",
   "manifest.webmanifest",

@@ -1108,6 +1108,10 @@ svg {
     min-height: 34px;
   }
 
+  .jar {
+    min-height: 36px;
+  }
+
   .half {
     gap: 6px;
     padding-top: 6px;
@@ -1356,5 +1360,182 @@ svg {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
   color: var(--ink);
+  font-weight: 800;
+}
+
+/* ---------- stars and rewards ---------- */
+
+.staricon {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+
+.jar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.14);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+}
+
+.jar .count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+}
+
+.jar .daily {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sun);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.jar .daily.done {
+  background: #e3f6e8;
+  color: var(--green-d);
+}
+
+.sheet.rewards {
+  width: min(100%, 380px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.jarbig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.nextup p {
+  margin: 6px 0 0;
+  font-weight: 700;
+}
+
+.nextup .bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.nextup .bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sun);
+}
+
+.dailycard {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff6d6;
+}
+
+.dailycard.done {
+  background: #e3f6e8;
+}
+
+.dailycard h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.dailycard p {
+  margin: 0;
+}
+
+.dailycard .streak {
+  font-weight: 800;
+  color: var(--red-d);
+}
+
+.sheet .lbl {
+  margin: 4px 0 0;
+}
+
+.friends {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.friends li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.friends > li > svg {
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+}
+
+.friends .locked > svg {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.45;
+}
+
+.friends .locked span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+}
+
+.lock {
+  width: 14px;
+  height: 14px;
+}
+
+.result .earned {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 22px;
+}
+
+.result .unlock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+}
+
+.result .unlock .mini svg {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.result .dnote {
+  margin: 0;
   font-weight: 800;
 }
