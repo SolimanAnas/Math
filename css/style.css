@@ -1312,6 +1312,18 @@ svg {
   min-height: 46px;
 }
 
+.chip.tbl.wide {
+  grid-column: span 3;
+  flex-direction: row;
+  gap: 6px;
+}
+
+.dice {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
 .chip.tbl .sym {
   font-size: 20px;
 }

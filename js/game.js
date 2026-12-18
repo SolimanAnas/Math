@@ -73,7 +73,8 @@
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
     if (["duo", "solo", "practice"].includes(raw.mode)) s.mode = raw.mode;
-    if (raw.table === "mix" || PR.TABLES.includes(raw.table)) s.table = raw.table;
+    if (raw.table === "mix" || raw.table === "random" || PR.TABLES.includes(raw.table))
+      s.table = raw.table;
     if (SKILLS.includes(raw.robot)) s.robot = raw.robot;
     if (DURATIONS.includes(raw.duration)) s.duration = raw.duration;
     // Older saves kept a level and operations per player; take player 1's.
@@ -317,17 +318,29 @@
   }
 
   function practiceCard() {
-    const tables = ["mix", ...PR.TABLES]
+    const tables = ["mix", "random", ...PR.TABLES]
       .map(
         (n) =>
-          `<button type="button" class="chip tbl" data-act="table" data-v="${n}" aria-pressed="${
+          `<button type="button" class="chip tbl${typeof n === "string" ? " wide" : ""}" data-act="table" data-v="${n}" aria-pressed="${
             settings.table === n
-          }">${n === "mix" ? `<b>${esc(t("mix"))}</b>` : `<span class="sym">×${num(n)}</span>`}</button>`,
+          }">${
+            n === "random"
+              ? `${DICE}<b>${esc(t("random"))}</b>`
+              : n === "mix"
+                ? `<b>${esc(t("mix"))}</b>`
+                : `<span class="sym">×${num(n)}</span>`
+          }</button>`,
       )
       .join("");
+    const hint =
+      settings.table === "mix"
+        ? "mixHint"
+        : settings.table === "random"
+          ? "randomHint"
+          : "practiceHint";
     return `<div class="lbl" id="tableLabel">${esc(t("table"))}</div>
       <div class="tables" role="group" aria-labelledby="tableLabel">${tables}</div>
-      <p class="hint">${esc(fill(t("practiceHint"), { n: num(PR.ROUND) }))}</p>
+      <p class="hint">${esc(fill(t(hint), { n: PR.ROUND, a: 2, b: 10 }))}</p>
       ${summaryHTML()}`;
   }
 
@@ -450,6 +463,8 @@
 
   // ---------- stars, characters and the daily challenge ----------
 
+  const DICE =
+    '<svg class="dice" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="8.2" cy="8.2" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="15.8" cy="15.8" r="1.7" fill="currentColor"/></svg>';
   const STAR_ICON =
     '<svg class="staricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#ffd23f" stroke="#1f2430" stroke-width="1.6" stroke-linejoin="round"/></svg>';
   const LOCK_ICON =
@@ -691,7 +706,7 @@
         settings.robot = v;
         break;
       case "table":
-        settings.table = v === "mix" ? "mix" : Number(v);
+        settings.table = v === "mix" || v === "random" ? v : Number(v);
         break;
       case "level":
         settings.level = v;
@@ -911,9 +926,16 @@
     disarm();
     $("#game").classList.toggle("solo", solo());
     $("#game").classList.toggle("practice", practice());
+    // Random picks a new table for every round, and the player's name shows which one.
+    let table = settings.table;
+    if (table === "random") {
+      const pool = PR.TABLES.filter((n) => n !== G.lastRandom);
+      table = G.lastRandom = pool[Math.floor(Math.random() * pool.length)];
+    }
+    const shown = dailyKey ? RW.dailyTable(dailyKey) : settings.table === "random" ? table : 0;
     G.pr = practice()
       ? {
-          round: dailyKey ? RW.dailyRound(dailyKey) : PR.makeRound(settings.table, loadPractice()),
+          round: dailyKey ? RW.dailyRound(dailyKey) : PR.makeRound(table, loadPractice()),
           at: 0,
           redo: new Set(),
           missed: [],
@@ -937,7 +959,8 @@
         ui.qbox.removeAttribute("tabindex");
         ui.qbox.removeAttribute("aria-label");
       }
-      ui.name.textContent = playerName(i);
+      ui.name.textContent =
+        playerName(i) + (practice() && shown && i === 1 ? ` · ×${num(shown)}` : "");
       ui.result.hidden = true;
       ui.toast.hidden = true;
       ui.half.querySelectorAll(".confetti, .plus").forEach((n) => n.remove());
