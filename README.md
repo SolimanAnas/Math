@@ -9,6 +9,7 @@ or the higher score when time runs out, wins.
 - Split screen with the top half facing the other player, true multi-touch
 - One shared setup: level (Easy, Medium, Hard, Expert) and operations (+ − × ÷)
 - Both players get the same question; the first right answer wins the point
+- Solo mode against a friendly robot at the top, with three speeds (Chill, Steady, Speedy); it slows down when it gets far ahead
 - Four answer choices, shuffled differently on each side; a wrong answer locks that player out until the next question
 - Missing-number questions from Medium up
 - Power-ups for three right in a row: Freeze and Double

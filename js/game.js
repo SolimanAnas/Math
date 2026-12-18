@@ -17,6 +17,11 @@
   const WRONG_PAUSE_MS = 1100;
   const RIGHT_PAUSE_MS = 750;
   const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+  const SKILLS = ["chill", "steady", "speedy"];
+  // Robot timing: seconds to answer by level, scaled by the chosen speed.
+  const ROBOT_SECS = { easy: 3.4, medium: 4.4, hard: 5.4, expert: 6.4 };
+  const ROBOT_PACE = { chill: 1.45, steady: 1, speedy: 0.72 };
+  const ROBOT_AIM = { chill: 0.82, steady: 0.88, speedy: 0.94 };
 
   const $ = (s) => document.querySelector(s);
 
@@ -27,6 +32,8 @@
     duration: 90,
     powers: true,
     seenHelp: false,
+    mode: "duo",
+    robot: "steady",
     level: "easy",
     ops: ["add", "sub"],
     players: [
@@ -47,6 +54,8 @@
     if (typeof raw.sound === "boolean") s.sound = raw.sound;
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
+    if (raw.mode === "solo" || raw.mode === "duo") s.mode = raw.mode;
+    if (SKILLS.includes(raw.robot)) s.robot = raw.robot;
     if (DURATIONS.includes(raw.duration)) s.duration = raw.duration;
     // Older saves kept a level and operations per player; take player 1's.
     const first = Array.isArray(raw.players) && raw.players[0] ? raw.players[0] : {};
@@ -103,7 +112,11 @@
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
     );
-  const playerName = (i) => settings.players[i].name.trim() || t(i ? "p2" : "p1");
+  const solo = () => settings.mode === "solo";
+  const playerName = (i) =>
+    solo() && i === 0
+      ? t("robot")
+      : settings.players[i].name.trim() || t(solo() ? "you" : i ? "p2" : "p1");
   const clock = (secs) => {
     const s = Math.max(0, Math.ceil(secs));
     return num(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
@@ -196,10 +209,25 @@
   const CHEVRON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+  function robotCard() {
+    const skills = SKILLS.map(
+      (k) =>
+        `<button type="button" data-act="robot" data-v="${k}" aria-pressed="${
+          settings.robot === k
+        }">${esc(t(k))}</button>`,
+    ).join("");
+    return `<article class="pcard p0 robotcard">
+      <div class="seat"><b>${esc(t("robot"))}</b><small>${esc(t("robotSeat"))}</small></div>
+      <div class="pick"><span class="bigav">${AV.svg("robot")}</span></div>
+      <div class="skill" role="group" aria-label="${esc(t("robotSkill"))}">${skills}</div>
+    </article>`;
+  }
+
   function playerCard(p, i) {
+    const you = solo();
     return `<article class="pcard p${i}">
-      <div class="seat"><b>${esc(t(i ? "p2" : "p1"))}</b><small>${esc(
-        t(i ? "seatBottom" : "seatTop"),
+      <div class="seat"><b>${esc(t(you ? "you" : i ? "p2" : "p1"))}</b><small>${esc(
+        t(you ? "youSeat" : i ? "seatBottom" : "seatTop"),
       )}</small></div>
       <div class="pick">
         <button type="button" class="arrow prev" data-act="avatarStep" data-p="${i}" data-v="-1" aria-label="${esc(
@@ -213,7 +241,9 @@
         )}">${CHEVRON}</button>
       </div>
       <input id="name${i}" class="name" data-p="${i}" maxlength="12" autocomplete="off" enterkeyhint="done"
-        aria-label="${esc(t("name"))}" value="${esc(p.name)}" placeholder="${esc(t(i ? "p2" : "p1"))}">
+        aria-label="${esc(t("name"))}" value="${esc(p.name)}" placeholder="${esc(
+          t(you ? "you" : i ? "p2" : "p1"),
+        )}">
     </article>`;
   }
 
@@ -305,8 +335,18 @@
       settings.sound,
     );
     $("#setup").innerHTML = setupCard();
+    seg(
+      $("#segMode"),
+      "mode",
+      [
+        ["duo", t("modeDuo")],
+        ["solo", t("modeSolo")],
+      ],
+      settings.mode,
+    );
+    $("#segMode").setAttribute("aria-label", t("mode"));
     $("#players").innerHTML =
-      playerCard(settings.players[0], 0) +
+      (solo() ? robotCard() : playerCard(settings.players[0], 0)) +
       `<span class="vs" aria-hidden="true">${esc(t("vs"))}</span>` +
       playerCard(settings.players[1], 1);
   }
@@ -390,13 +430,19 @@
       case "avatarStep": {
         // Step through the characters, skipping the one the other player has.
         const list = AV.list;
-        const taken = settings.players[1 - pi].avatar;
+        const taken = solo() ? null : settings.players[1 - pi].avatar;
         let k = list.indexOf(p.avatar);
         do k = (k + Number(v) + list.length) % list.length;
         while (list[k] === taken);
         p.avatar = list[k];
         break;
       }
+      case "mode":
+        settings.mode = v;
+        break;
+      case "robot":
+        settings.robot = v;
+        break;
       case "level":
         settings.level = v;
         break;
@@ -508,6 +554,7 @@
       <div class="answers">${[0, 1, 2, 3]
         .map((k) => `<button type="button" class="ans" data-k="${k}"></button>`)
         .join("")}</div>
+      <div class="think" hidden><i></i></div>
       <div class="toast" hidden></div>
       <div class="bubble" hidden></div>
       <div class="result" hidden></div>`;
@@ -529,6 +576,8 @@
         ava: half.querySelector(".ava"),
         name: half.querySelector(".name"),
         toast: half.querySelector(".toast"),
+        think: half.querySelector(".think"),
+        bar: half.querySelector(".think i"),
         clock: half.querySelector(".clock"),
         power: half.querySelector(".power"),
         pi: half.querySelector(".pi"),
@@ -543,6 +592,7 @@
       ui.answers.forEach((btn) =>
         btn.addEventListener("pointerdown", (e) => {
           e.preventDefault();
+          if (solo() && i === 0) return; // the robot's side
           answer(i, Number(btn.dataset.k));
         }),
       );
@@ -550,6 +600,7 @@
         btn.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
+            if (solo() && i === 0) return;
             answer(i, Number(btn.dataset.k));
           }
         }),
@@ -588,9 +639,14 @@
     $("#endBar").hidden = true;
     setPauseLayer(false);
     disarm();
+    $("#game").classList.toggle("solo", solo());
+    G.robotAt = 0;
     G.ui.forEach((ui, i) => {
       const p = settings.players[i];
-      ui.ava.innerHTML = AV.svg(p.avatar);
+      const robot = solo() && i === 0;
+      ui.ava.innerHTML = AV.svg(robot ? "robot" : p.avatar);
+      ui.think.hidden = !robot;
+      ui.answers.forEach((b) => (b.tabIndex = robot ? -1 : 0));
       ui.name.textContent = playerName(i);
       ui.result.hidden = true;
       ui.toast.hidden = true;
@@ -672,6 +728,38 @@
         b.textContent = num(G.order[i][k]);
       });
     });
+    if (solo()) scheduleRobot();
+  }
+
+  // ---------- robot ----------
+
+  // When the robot will answer the current question. It slows down when it is
+  // far ahead and speeds up a little when the child is far ahead, so matches stay close.
+  function scheduleRobot() {
+    let secs = ROBOT_SECS[settings.level] * ROBOT_PACE[settings.robot];
+    if (G.q.op === "mul" || G.q.op === "div") secs *= 1.15;
+    if (G.rope >= 4) secs *= 1.3;
+    else if (G.rope <= -4) secs *= 0.9;
+    secs *= 0.75 + Math.random() * 0.5;
+    G.robotFrom = G.qStart;
+    G.robotAt = G.qStart + secs * 1000;
+  }
+
+  function robotMove(now) {
+    const r = G.p[0];
+    if (!G.robotAt || G.nextAt || r.out || !G.q) return;
+    if (r.frozenUntil > now) {
+      // Frozen: it picks up where it left off once the ice melts.
+      if (G.robotAt < r.frozenUntil + 400) G.robotAt = r.frozenUntil + 400;
+      return;
+    }
+    if (now < G.robotAt) return;
+    G.robotAt = 0;
+    const right = Math.random() < ROBOT_AIM[settings.robot];
+    const order = G.order[0];
+    const wrongs = order.map((v, k) => k).filter((k) => order[k] !== G.q.answer);
+    const k = right ? order.indexOf(G.q.answer) : wrongs[Math.floor(Math.random() * wrongs.length)];
+    answer(0, k);
   }
 
   function toast(i, text, kind) {
@@ -690,8 +778,9 @@
     el.className = "plus";
     el.textContent = `+${num(pts)}`;
     // The top half is turned around, so measure from its far corner.
-    const x = i === 0 ? h.right - (a.left + a.width / 2) : a.left + a.width / 2 - h.left;
-    const y = i === 0 ? h.bottom - (a.top + a.height / 2) : a.top + a.height / 2 - h.top;
+    const turned = i === 0 && !solo();
+    const x = turned ? h.right - (a.left + a.width / 2) : a.left + a.width / 2 - h.left;
+    const y = turned ? h.bottom - (a.top + a.height / 2) : a.top + a.height / 2 - h.top;
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     half.appendChild(el);
@@ -735,7 +824,7 @@
       if (!other.out) toast(1 - i, t("tooSlow"), "slow");
       sfx("ok");
       buzz(25);
-      if (settings.powers && !p.power && p.streak % 3 === 0) {
+      if (settings.powers && !(solo() && i === 0) && !p.power && p.streak % 3 === 0) {
         p.power = Math.random() < 0.5 ? "freeze" : "boost";
         sfx("power");
       }
@@ -807,9 +896,15 @@
           .map((n) => `<i class="dot${n < filled ? " on" : ""}"></i>`)
           .join("");
         ui.pl.textContent = "";
-        ui.power.hidden = !settings.powers;
+        ui.power.hidden = !settings.powers || (solo() && i === 0);
       }
     });
+    if (solo()) {
+      const ui = G.ui[0];
+      const busy = G.state === "play" && G.robotAt && !G.nextAt;
+      const share = busy ? (now - G.robotFrom) / (G.robotAt - G.robotFrom) : 0;
+      ui.bar.style.width = `${Math.max(0, Math.min(1, share)) * 100}%`;
+    }
   }
 
   function tick() {
@@ -820,6 +915,7 @@
       const after = Math.ceil(G.left);
       if (after < before && after >= 1 && after <= 5) sfx("count");
       if (G.nextAt && now >= G.nextAt) nextQuestion();
+      else if (solo()) robotMove(now);
       if (G.left <= 0) {
         G.left = 0;
         finish();
@@ -863,6 +959,10 @@
     }
     const gap = performance.now() - G.pausedAt;
     if (G.nextAt) G.nextAt += gap;
+    if (G.robotAt) {
+      G.robotAt += gap;
+      G.robotFrom += gap;
+    }
     G.qStart += gap;
     G.p.forEach((p) => {
       if (p.frozenUntil) p.frozenUntil += gap;
@@ -885,11 +985,18 @@
     G.ui.forEach((ui, i) => {
       const p = G.p[i];
       const avg = p.times.length ? p.times.reduce((x, y) => x + y, 0) / p.times.length / 1000 : 0;
-      const title = winner === -1 ? t("draw") : winner === i ? t("win") : t("lose");
+      const robot = solo() && i === 0;
+      const title = robot
+        ? t(winner === -1 ? "robotDraw" : winner === 0 ? "robotWins" : "robotLoses")
+        : winner === -1
+          ? t("draw")
+          : winner === i
+            ? t("win")
+            : t("lose");
       ui.half.classList.remove("frozen", "boosted", "out");
       ui.half.classList.add(winner === i ? "won" : "lost");
       ui.result.innerHTML = `${winner === i ? CROWN : ""}<span class="rava">${AV.svg(
-        settings.players[i].avatar,
+        robot ? "robot" : settings.players[i].avatar,
       )}</span>
         <h2>${esc(title)}</h2>
         <dl>
@@ -900,7 +1007,7 @@
         </dl>`;
       ui.result.hidden = false;
       ui.toast.hidden = true;
-      if (winner === i || winner === -1) confetti(ui.half);
+      if ((winner === i || winner === -1) && !robot) confetti(ui.half);
     });
     renderHud();
     sfx("win");
