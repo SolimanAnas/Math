@@ -17,67 +17,80 @@
   </head>
   <body>
     <main id="menu">
-      <div class="lobby-top">
-        <p class="eyebrow" data-t="lobbyTag"></p>
-        <div class="seg" id="segLang" role="group"></div>
-      </div>
-      <header class="hero">
+      <header class="topbar">
+        <button type="button" class="pill" id="langBtn" lang="ar">عربي</button>
         <h1 data-t="title">Number Clash</h1>
-        <p class="tagline" data-t="tagline"></p>
-        <div class="arena" id="heroArena" aria-hidden="true"></div>
+        <div class="tools">
+          <button type="button" class="icon" id="helpBtn" aria-label="How to play">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.4-1.5 1.2-1.5 2.2v.6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+              />
+              <circle cx="12" cy="18.6" r="1.6" fill="currentColor" />
+            </svg>
+          </button>
+          <button type="button" class="icon" id="settingsBtn" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.4 5.3-1.9-.4a6.9 6.9 0 0 1-.6 1.5l1.1 1.6-1.9 1.9-1.6-1.1c-.5.3-1 .5-1.5.6l-.4 1.9h-2.7l-.4-1.9a6.9 6.9 0 0 1-1.5-.6l-1.6 1.1-1.9-1.9 1.1-1.6a6.9 6.9 0 0 1-.6-1.5l-1.9-.4v-2.7l1.9-.4c.1-.5.3-1 .6-1.5L5.4 6.7l1.9-1.9 1.6 1.1c.5-.3 1-.5 1.5-.6l.4-1.9h2.7l.4 1.9c.5.1 1 .3 1.5.6l1.6-1.1 1.9 1.9-1.1 1.6c.3.5.5 1 .6 1.5l1.9.4Z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
       </header>
 
-      <ol class="wizard-progress" id="wizardProgress">
-        <li id="progressRules" aria-current="step">
-          <b aria-hidden="true">1</b><span data-t="rulesStep"></span>
-        </li>
-        <li id="progressPlayers"><b aria-hidden="true">2</b><span data-t="playersStep"></span></li>
-      </ol>
-      <section id="rulesStep" aria-labelledby="rulesTitle">
-        <h2 class="wizard-title" id="rulesTitle" data-t="rulesTitle" tabindex="-1"></h2>
-        <p class="wizard-copy" data-t="rulesHint"></p>
-        <div id="setup"></div>
-        <p class="wizard-notice" id="opsNotice" role="status"></p>
-        <details class="wizard-details">
-          <summary id="optionsLabel" data-t="options"></summary>
-          <section class="prefs" aria-labelledby="optionsLabel">
-            <div class="pref">
-              <span data-t="digits">Numbers</span>
-              <div class="seg" id="segDigits"></div>
-            </div>
-            <div class="pref">
-              <span data-t="time">Match time</span>
-              <div class="seg" id="segTime"></div>
-            </div>
-            <div class="pref">
-              <span data-t="powers">Power-ups</span>
-              <div class="seg" id="segPowers"></div>
-            </div>
-            <div class="pref">
-              <span data-t="sound">Sound</span>
-              <div class="seg" id="segSound"></div>
-            </div>
-          </section>
-        </details>
-      </section>
+      <section class="duo" id="players"></section>
+      <section class="card setup" id="setup"></section>
 
-      <section id="playersStep" aria-labelledby="playersTitle" hidden>
-        <h2 class="wizard-title" id="playersTitle" data-t="playersTitle" tabindex="-1"></h2>
-        <p class="wizard-copy" data-t="playersHint"></p>
-        <p class="match-summary" id="matchSummary"></p>
-        <div class="players" id="players"></div>
-      </section>
-      <details class="wizard-details how-details">
-        <summary data-t="howLabel"></summary>
-        <p data-t="howTo"></p>
-      </details>
       <div class="playbar">
-        <button type="button" class="wizard-secondary" id="quickBtn" data-t="quickPlay"></button>
-        <button type="button" class="wizard-secondary" id="backBtn" data-t="back" hidden></button>
-        <button type="button" class="play" id="nextBtn" data-t="continue"></button>
-        <button type="button" class="play" id="playBtn" data-t="startMatch" hidden></button>
+        <button type="button" class="play" id="playBtn" data-t="play">Play!</button>
       </div>
     </main>
+
+    <div class="overlay" id="settingsLayer" hidden>
+      <div class="sheet prefs" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <h2 id="settingsTitle" data-t="settings">Settings</h2>
+        <div class="pref">
+          <span data-t="language">Language</span>
+          <div class="seg" id="segLang"></div>
+        </div>
+        <div class="pref">
+          <span data-t="digits">Numbers</span>
+          <div class="seg" id="segDigits"></div>
+        </div>
+        <div class="pref">
+          <span data-t="time">Match time</span>
+          <div class="seg" id="segTime"></div>
+        </div>
+        <div class="pref">
+          <span data-t="powers">Power-ups</span>
+          <div class="seg" id="segPowers"></div>
+        </div>
+        <div class="pref">
+          <span data-t="sound">Sound</span>
+          <div class="seg" id="segSound"></div>
+        </div>
+        <button type="button" class="big" data-close data-t="done">Done</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="helpLayer" hidden>
+      <div class="sheet help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <h2 id="helpTitle" data-t="help">How to play</h2>
+        <ol class="steps">
+          <li><b>1</b><span data-t="step1"></span></li>
+          <li><b>2</b><span data-t="step2"></span></li>
+          <li><b>3</b><span data-t="step3"></span></li>
+          <li><b>4</b><span data-t="step4"></span></li>
+        </ol>
+        <button type="button" class="big" data-close data-t="gotIt">Got it!</button>
+      </div>
+    </div>
 
     <main id="game" hidden>
       <div class="rail left" aria-hidden="true">
@@ -108,8 +121,30 @@
       </div>
 
       <div class="endbar" id="endBar" hidden>
-        <button class="big" id="rematchBtn" data-t="rematch">Rematch</button>
-        <button class="ghost" id="endMenuBtn" data-t="menu">Menu</button>
+        <button type="button" class="round go" id="rematchBtn" aria-label="Rematch">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19 12a7 7 0 1 1-2.1-5M19 4v4.5h-4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <button type="button" class="round home" id="endMenuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 11.5 12 5l8 6.5M6.5 10v9h4v-5h3v5h4v-9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </div>
     </main>
 

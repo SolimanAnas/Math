@@ -5,18 +5,23 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
+const source = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
+const version = Number(source.match(/CACHE_PREFIX\}(\d+)`/)[1]);
+const current = `number-clash-v${version}`;
+const older = `number-clash-v${version - 1}`;
+
 async function checkOfflineCache() {
   const url = "https://example.test/Math/";
   const request = { method: "GET", url };
   const cachesByName = new Map([
     ["sibling-app-v1", new Map([[url, "sibling response"]])],
-    ["number-clash-v2", new Map()],
-    ["number-clash-v3", new Map([[url, "Math response"]])],
+    [older, new Map()],
+    [current, new Map([[url, "Math response"]])],
   ]);
   const listeners = new Map();
   let claimed = false;
 
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8"), {
+  vm.runInNewContext(source, {
     self: {
       addEventListener: (type, handler) => listeners.set(type, handler),
       clients: {
@@ -52,7 +57,7 @@ async function checkOfflineCache() {
   });
   await activation;
   assert.ok(claimed);
-  assert.deepEqual([...cachesByName.keys()], ["sibling-app-v1", "number-clash-v3"]);
+  assert.deepEqual([...cachesByName.keys()], ["sibling-app-v1", current]);
   assert.equal(cachesByName.get("sibling-app-v1").get(url), "sibling response");
   console.log("offline cache: sibling cache preserved and Math cache served");
 }

@@ -26,6 +26,7 @@
     sound: true,
     duration: 90,
     powers: true,
+    seenHelp: false,
     level: "easy",
     ops: ["add", "sub"],
     players: [
@@ -45,6 +46,7 @@
     if (raw.digits === "arabic" || raw.digits === "western") s.digits = raw.digits;
     if (typeof raw.sound === "boolean") s.sound = raw.sound;
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
+    if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
     if (DURATIONS.includes(raw.duration)) s.duration = raw.duration;
     // Older saves kept a level and operations per player; take player 1's.
     const first = Array.isArray(raw.players) && raw.players[0] ? raw.players[0] : {};
@@ -185,53 +187,57 @@
       .join("");
   }
 
+  const STAR =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"/></svg>';
+  const CHEVRON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function playerCard(p, i) {
-    const avatars = AV.list
-      .map(
-        (a) =>
-          `<button type="button" class="av" data-act="avatar" data-p="${i}" data-v="${a}" aria-pressed="${
-            p.avatar === a
-          }" aria-label="${esc(t("av_" + a))}">${AV.svg(a)}</button>`,
-      )
-      .join("");
-    return `<article class="card p${i}">
-      <h2>${esc(t(i ? "p2" : "p1"))} <small>${esc(t(i ? "seatBottom" : "seatTop"))}</small></h2>
-      <label class="field"><span>${esc(t("name"))}</span>
-        <input id="name${i}" data-p="${i}" maxlength="12" autocomplete="off" value="${esc(
-          p.name,
-        )}" placeholder="${esc(t(i ? "p2" : "p1"))}"></label>
-      <div class="lbl" id="avatarsLabel${i}">${esc(t("avatar"))}</div>
-      <div class="avatars" role="group" aria-labelledby="avatarsLabel${i}">${avatars}</div>
+    return `<article class="pcard p${i}">
+      <div class="seat"><b>${esc(t(i ? "p2" : "p1"))}</b><small>${esc(
+        t(i ? "seatBottom" : "seatTop"),
+      )}</small></div>
+      <div class="pick">
+        <button type="button" class="arrow prev" data-act="avatarStep" data-p="${i}" data-v="-1" aria-label="${esc(
+          t("prevAv"),
+        )}">${CHEVRON}</button>
+        <button type="button" class="bigav" data-act="avatarStep" data-p="${i}" data-v="1" aria-label="${esc(
+          t("av_" + p.avatar) + ", " + t("nextAv"),
+        )}">${AV.svg(p.avatar)}</button>
+        <button type="button" class="arrow next" data-act="avatarStep" data-p="${i}" data-v="1" aria-label="${esc(
+          t("nextAv"),
+        )}">${CHEVRON}</button>
+      </div>
+      <input id="name${i}" class="name" data-p="${i}" maxlength="12" autocomplete="off" enterkeyhint="done"
+        aria-label="${esc(t("name"))}" value="${esc(p.name)}" placeholder="${esc(t(i ? "p2" : "p1"))}">
     </article>`;
   }
 
   function setupCard() {
     const levels = LEVELS.map(
       (l, k) =>
-        `<button type="button" class="chip" data-act="level" data-v="${l}" aria-pressed="${
+        `<button type="button" class="chip lvl" data-act="level" data-v="${l}" aria-pressed="${
           settings.level === l
-        }"><b>${esc(t(l))}</b><small>${esc(fill(t(AGES[k].b ? "ages" : "agesUp"), AGES[k]))}</small></button>`,
+        }"><span class="stars">${STAR.repeat(k + 1)}</span><b>${esc(t(l))}</b><small>${esc(
+          fill(t(AGES[k].b ? "ages" : "agesUp"), AGES[k]),
+        )}</small></button>`,
     ).join("");
     const ops = OPS.map(
       (o) =>
         `<button type="button" class="chip op" data-act="op" data-v="${o}" aria-pressed="${settings.ops.includes(
           o,
-        )}"><span class="sym">${Q.SYMBOL[o]}</span>${esc(t(o))}</button>`,
+        )}"><span class="sym">${Q.SYMBOL[o]}</span><small>${esc(t(o))}</small></button>`,
     ).join("");
-    return `<article class="card setup">
-      <div class="lbl" id="levelLabel">${esc(t("level"))}</div>
+    return `<div class="lbl" id="levelLabel">${esc(t("level"))}</div>
       <div class="levels" role="group" aria-labelledby="levelLabel">${levels}</div>
       <div class="lbl" id="opsLabel">${esc(t("ops"))}</div>
       <div class="ops" role="group" aria-labelledby="opsLabel">${ops}</div>
-    </article>`;
-  }
-
-  function renderHero() {
-    const [a, b] = settings.players;
-    $("#heroArena").innerHTML =
-      `<span class="hav h0">${AV.svg(a.avatar)}</span>` +
-      `<span class="vs">${settings.lang === "ar" ? "ضد" : "VS"}</span>` +
-      `<span class="hav h1">${AV.svg(b.avatar)}</span>`;
+      <p class="notice" id="opsNotice" role="status"></p>
+      <button type="button" class="summary" data-act="openSettings">
+        <span>${esc(t("time"))}: <b>${clock(settings.duration)}</b></span>
+        <span>${esc(t(settings.powers ? "powersOn" : "powersOff"))}</span>
+        <span class="chg">${esc(t("change"))}</span>
+      </button>`;
   }
 
   function applyLang() {
@@ -241,49 +247,17 @@
     document.title = t("title");
     document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
     $("#pauseBtn").setAttribute("aria-label", t("pause"));
-  }
-
-  function showStep(players, focus = true) {
-    $("#menu").dataset.step = players ? "players" : "rules";
-    $("#rulesStep").hidden = players;
-    $("#playersStep").hidden = !players;
-    $("#backBtn").hidden = !players;
-    $("#quickBtn").hidden = players;
-    $("#nextBtn").hidden = players;
-    $("#playBtn").hidden = !players;
-    for (const [id, active] of [
-      ["progressRules", !players],
-      ["progressPlayers", players],
-    ]) {
-      if (active) $("#" + id).setAttribute("aria-current", "step");
-      else $("#" + id).removeAttribute("aria-current");
-    }
-    $("#opsNotice").textContent = "";
-    if (focus) $(players ? "#playersTitle" : "#rulesTitle").focus();
+    $("#helpBtn").setAttribute("aria-label", t("help"));
+    $("#settingsBtn").setAttribute("aria-label", t("settings"));
+    $("#rematchBtn").setAttribute("aria-label", t("rematch"));
+    $("#endMenuBtn").setAttribute("aria-label", t("menu"));
+    const lb = $("#langBtn");
+    lb.textContent = t("langShort");
+    lb.lang = settings.lang === "ar" ? "en" : "ar";
   }
 
   function renderMenu() {
     applyLang();
-    $("#segLang").setAttribute("aria-label", t("language"));
-    $("#wizardProgress").setAttribute("aria-label", t("setup"));
-    $("#progressRules b").textContent = num(1);
-    $("#progressPlayers b").textContent = num(2);
-    for (const [id, key] of [
-      ["Digits", "digits"],
-      ["Time", "time"],
-      ["Powers", "powers"],
-      ["Sound", "sound"],
-    ]) {
-      const control = $("#seg" + id);
-      control.setAttribute("role", "group");
-      control.setAttribute("aria-label", t(key));
-    }
-    $("#matchSummary").textContent = [
-      t(settings.level),
-      settings.ops.map((op) => t(op)).join(" + "),
-      clock(settings.duration),
-    ].join(" · ");
-    $("#opsNotice").textContent = "";
     seg(
       $("#segLang"),
       "lang",
@@ -327,15 +301,61 @@
       settings.sound,
     );
     $("#setup").innerHTML = setupCard();
-    $("#players").innerHTML = settings.players.map(playerCard).join("");
-    renderHero();
+    $("#players").innerHTML =
+      playerCard(settings.players[0], 0) +
+      `<span class="vs" aria-hidden="true">${esc(t("vs"))}</span>` +
+      playerCard(settings.players[1], 1);
   }
 
-  $("#menu").addEventListener("click", (e) => {
+  // ---------- sheets and the Android back button ----------
+
+  let openSheet = null;
+
+  function pushHistory(tag) {
+    try {
+      history.pushState({ nc: tag }, "");
+    } catch {
+      /* history may be locked inside a frame */
+    }
+  }
+
+  function popHistory() {
+    try {
+      if (history.state && history.state.nc) history.back();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function showSheet(id) {
+    if (openSheet) return;
+    openSheet = $(id);
+    openSheet.hidden = false;
+    pushHistory("sheet");
+    const first = openSheet.querySelector("[aria-pressed='true'], .big");
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function hideSheet(fromBack) {
+    if (!openSheet) return;
+    const was = openSheet;
+    openSheet.hidden = true;
+    openSheet = null;
+    if (was.id === "helpLayer" && !settings.seenHelp) {
+      settings.seenHelp = true;
+      save();
+    }
+    if (!fromBack) popHistory();
+    const back = was.id === "helpLayer" ? $("#helpBtn") : $("#settingsBtn");
+    back.focus({ preventScroll: true });
+  }
+
+  function onAct(e) {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const { act, v } = b.dataset;
-    const p = settings.players[Number(b.dataset.p)];
+    const pi = Number(b.dataset.p);
+    const p = settings.players[pi];
     switch (act) {
       case "lang":
         settings.lang = v;
@@ -352,12 +372,22 @@
       case "sound":
         settings.sound = v === "true";
         break;
-      case "avatar":
-        p.avatar = v;
+      case "avatarStep": {
+        // Step through the characters, skipping the one the other player has.
+        const list = AV.list;
+        const taken = settings.players[1 - pi].avatar;
+        let k = list.indexOf(p.avatar);
+        do k = (k + Number(v) + list.length) % list.length;
+        while (list[k] === taken);
+        p.avatar = list[k];
         break;
+      }
       case "level":
         settings.level = v;
         break;
+      case "openSettings":
+        showSheet("#settingsLayer");
+        return;
       case "op":
         if (settings.ops.includes(v)) {
           if (settings.ops.length === 1) {
@@ -378,9 +408,35 @@
     save();
     renderMenu();
     const again = document.querySelector(
-      `#menu button[data-act="${act}"][data-v="${v}"]${b.dataset.p ? `[data-p="${b.dataset.p}"]` : ""}`,
+      `button[data-act="${act}"][data-v="${v}"]${b.dataset.p ? `[data-p="${b.dataset.p}"]` : ""}${
+        b.classList.contains("arrow") ? ".arrow" : ""
+      }`,
     );
     if (again) again.focus({ preventScroll: true });
+    if (act === "avatarStep") {
+      const av = document.querySelector(`.pcard.p${pi} .bigav`);
+      av.classList.remove("hop");
+      void av.offsetWidth;
+      av.classList.add("hop");
+    }
+  }
+
+  $("#menu").addEventListener("click", onAct);
+  $("#settingsLayer").addEventListener("click", onAct);
+  $("#langBtn").addEventListener("click", () => {
+    settings.lang = settings.lang === "ar" ? "en" : "ar";
+    save();
+    renderMenu();
+  });
+  $("#helpBtn").addEventListener("click", () => showSheet("#helpLayer"));
+  $("#settingsBtn").addEventListener("click", () => showSheet("#settingsLayer"));
+  document.querySelectorAll("#settingsLayer, #helpLayer").forEach((layer) =>
+    layer.addEventListener("click", (e) => {
+      if (e.target === layer || e.target.closest("[data-close]")) hideSheet(false);
+    }),
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && openSheet) hideSheet(false);
   });
 
   $("#menu").addEventListener("input", (e) => {
@@ -412,7 +468,7 @@
   function halfHTML() {
     return `<header class="hud">
         <span class="ava"></span>
-        <span class="who"><b class="name"></b><small class="lvl"></small></span>
+        <b class="name"></b>
         <span class="clock"></span>
         <button type="button" class="power" disabled><span class="pi"></span><span class="pl"></span></button>
         <span class="score">0</span>
@@ -421,6 +477,7 @@
       <div class="answers">${[0, 1, 2, 3]
         .map((k) => `<button type="button" class="ans" data-k="${k}"></button>`)
         .join("")}</div>
+      <div class="toast" hidden></div>
       <div class="bubble" hidden></div>
       <div class="result" hidden></div>`;
   }
@@ -440,7 +497,7 @@
         half,
         ava: half.querySelector(".ava"),
         name: half.querySelector(".name"),
-        lvl: half.querySelector(".lvl"),
+        toast: half.querySelector(".toast"),
         clock: half.querySelector(".clock"),
         power: half.querySelector(".power"),
         pi: half.querySelector(".pi"),
@@ -499,12 +556,14 @@
     G.last = performance.now();
     $("#endBar").hidden = true;
     $("#pauseLayer").hidden = true;
+    disarm();
     G.ui.forEach((ui, i) => {
       const p = settings.players[i];
       ui.ava.innerHTML = AV.svg(p.avatar);
       ui.name.textContent = playerName(i);
-      ui.lvl.textContent = t(settings.level);
       ui.result.hidden = true;
+      ui.toast.hidden = true;
+      ui.half.querySelectorAll(".confetti, .plus").forEach((n) => n.remove());
       ui.half.classList.remove("frozen", "boosted", "won", "lost", "out");
       ui.expr.innerHTML = "";
       ui.answers.forEach((b) => {
@@ -575,12 +634,43 @@
       G.p[i].out = false;
       G.order[i] = shuffled(G.q.choices);
       ui.half.classList.remove("out");
+      ui.toast.hidden = true;
       ui.expr.innerHTML = expr;
       ui.answers.forEach((b, k) => {
         b.className = "ans";
         b.textContent = num(G.order[i][k]);
       });
     });
+  }
+
+  function toast(i, text, kind) {
+    const el = G.ui[i].toast;
+    el.textContent = text;
+    el.className = `toast ${kind}`;
+    el.hidden = false;
+  }
+
+  // A "+1" that floats up from the button that scored.
+  function floatPoints(i, btn, pts) {
+    const half = G.ui[i].half;
+    const a = btn.getBoundingClientRect();
+    const h = half.getBoundingClientRect();
+    const el = document.createElement("span");
+    el.className = "plus";
+    el.textContent = `+${num(pts)}`;
+    // The top half is turned around, so measure from its far corner.
+    const x = i === 0 ? h.right - (a.left + a.width / 2) : a.left + a.width / 2 - h.left;
+    const y = i === 0 ? h.bottom - (a.top + a.height / 2) : a.top + a.height / 2 - h.top;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    half.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  function bump(el) {
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
   }
 
   function showRight(i) {
@@ -609,7 +699,11 @@
       G.rope = Math.max(-TARGET, Math.min(TARGET, G.rope + (i === 0 ? pts : -pts)));
       btn.classList.add("ok");
       showRight(1 - i);
+      floatPoints(i, btn, pts);
+      bump(ui.score);
+      if (!other.out) toast(1 - i, t("tooSlow"), "slow");
       sfx("ok");
+      buzz(25);
       if (settings.powers && !p.power && p.streak % 3 === 0) {
         p.power = Math.random() < 0.5 ? "freeze" : "boost";
         sfx("power");
@@ -624,9 +718,11 @@
       p.out = true;
       btn.classList.add("bad");
       ui.half.classList.add("out");
+      if (!other.out) toast(i, t("outWait"), "wait");
       sfx("bad");
       buzz(60);
       if (other.out) {
+        G.ui.forEach((u) => (u.toast.hidden = true));
         showRight(0);
         showRight(1);
         G.nextAt = now + WRONG_PAUSE_MS;
@@ -688,7 +784,10 @@
   function tick() {
     const now = performance.now();
     if (G.state === "play") {
+      const before = Math.ceil(G.left);
       G.left -= (now - G.last) / 1000;
+      const after = Math.ceil(G.left);
+      if (after < before && after >= 1 && after <= 5) sfx("count");
       if (G.nextAt && now >= G.nextAt) nextQuestion();
       if (G.left <= 0) {
         G.left = 0;
@@ -710,12 +809,14 @@
     }
     G.state = "paused";
     G.pausedAt = performance.now();
+    disarm();
     $("#pauseLayer").hidden = false;
     $("#resumeBtn").focus({ preventScroll: true });
   }
 
   function resume() {
     if (G.state !== "paused") return;
+    disarm();
     $("#pauseLayer").hidden = true;
     if (G.resumeToCount) {
       countdown();
@@ -748,7 +849,9 @@
       const title = winner === -1 ? t("draw") : winner === i ? t("win") : t("lose");
       ui.half.classList.remove("frozen", "boosted", "out");
       ui.half.classList.add(winner === i ? "won" : "lost");
-      ui.result.innerHTML = `<span class="rava">${AV.svg(settings.players[i].avatar)}</span>
+      ui.result.innerHTML = `${winner === i ? CROWN : ""}<span class="rava">${AV.svg(
+        settings.players[i].avatar,
+      )}</span>
         <h2>${esc(title)}</h2>
         <dl>
           <div><dt>${esc(t("correct"))}</dt><dd>${num(p.correct)}</dd></div>
@@ -757,10 +860,30 @@
           <div><dt>${esc(t("avg"))}</dt><dd>${p.times.length ? num(avg.toFixed(1)) + " " + esc(t("sec")) : "–"}</dd></div>
         </dl>`;
       ui.result.hidden = false;
+      ui.toast.hidden = true;
+      if (winner === i || winner === -1) confetti(ui.half);
     });
     renderHud();
     sfx("win");
     $("#endBar").hidden = false;
+  }
+
+  const CROWN =
+    '<svg class="crown" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 34 8 8l14 14L32 4l10 18L56 8l4 26z" fill="#ffd23f" stroke="#1f2430" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="24" r="4" fill="#ff5b4f"/></svg>';
+  const CONFETTI = ["#ffd23f", "#2bb34f", "#ffffff", "#ff9f1c", "#b388ff"];
+
+  function confetti(half) {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let n = 0; n < 28; n++) {
+      const c = document.createElement("i");
+      c.className = "confetti";
+      c.style.left = `${Math.random() * 100}%`;
+      c.style.background = CONFETTI[n % CONFETTI.length];
+      c.style.animationDelay = `${Math.random() * 0.8}s`;
+      c.style.animationDuration = `${1.8 + Math.random() * 1.4}s`;
+      c.style.setProperty("--spin", `${Math.random() < 0.5 ? -1 : 1}`);
+      half.appendChild(c);
+    }
   }
 
   async function keepAwake() {
@@ -785,8 +908,14 @@
       /* fullscreen not allowed here */
     }
     keepAwake();
+    pushHistory("game");
     if (!G.timer) G.timer = setInterval(tick, 50);
     startMatch();
+  }
+
+  function leaveToMenu() {
+    showMenu();
+    popHistory();
   }
 
   function showMenu() {
@@ -806,19 +935,52 @@
     }
     G.wake = null;
     renderMenu();
-    showStep(false);
   }
 
-  $("#nextBtn").addEventListener("click", () => showStep(true));
-  $("#backBtn").addEventListener("click", () => showStep(false));
-  $("#quickBtn").addEventListener("click", showGame);
   $("#playBtn").addEventListener("click", showGame);
   $("#pauseBtn").addEventListener("click", pause);
   $("#resumeBtn").addEventListener("click", resume);
-  $("#restartBtn").addEventListener("click", startMatch);
-  $("#menuBtn").addEventListener("click", showMenu);
+  // Restart and Menu end the match, so they ask for a second tap.
+  function confirmTap(btn, action) {
+    if (btn.dataset.armed) {
+      delete btn.dataset.armed;
+      btn.textContent = t(btn.dataset.t);
+      action();
+      return;
+    }
+    btn.dataset.armed = "1";
+    btn.textContent = t("sure");
+    setTimeout(() => {
+      if (!btn.dataset.armed) return;
+      delete btn.dataset.armed;
+      btn.textContent = t(btn.dataset.t);
+    }, 3000);
+  }
+
+  function disarm() {
+    document.querySelectorAll("#pauseLayer [data-armed]").forEach((b) => {
+      delete b.dataset.armed;
+      b.textContent = t(b.dataset.t);
+    });
+  }
+
+  $("#restartBtn").addEventListener("click", (e) => confirmTap(e.currentTarget, startMatch));
+  $("#menuBtn").addEventListener("click", (e) => confirmTap(e.currentTarget, leaveToMenu));
   $("#rematchBtn").addEventListener("click", startMatch);
-  $("#endMenuBtn").addEventListener("click", showMenu);
+  $("#endMenuBtn").addEventListener("click", leaveToMenu);
+  window.addEventListener("popstate", () => {
+    if (openSheet) {
+      hideSheet(true);
+      return;
+    }
+    if ($("#game").hidden) return;
+    if (G.state === "play" || G.state === "count") {
+      pause();
+      pushHistory("game");
+    } else {
+      showMenu();
+    }
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
     else if (G.state === "paused" && !G.wake) keepAwake();
@@ -833,6 +995,7 @@
     settings = sanitize((data && data.settings) || readStored());
     buildGame();
     renderMenu();
+    if (!settings.seenHelp) showSheet("#helpLayer");
   }
 
   const hot = window.claude && window.claude.hot;

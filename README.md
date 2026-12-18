@@ -7,13 +7,17 @@ or the higher score when time runs out, wins.
 ## Features
 
 - Split screen with the top half facing the other player, true multi-touch
-- Two-step setup for match rules and players, or Quick play with the current settings
 - One shared setup: level (Easy, Medium, Hard, Expert) and operations (+ − × ÷)
 - Both players get the same question; the first right answer wins the point
 - Four answer choices, shuffled differently on each side; a wrong answer locks that player out until the next question
 - Missing-number questions from Medium up
 - Power-ups for three right in a row: Freeze and Double
 - English and Arabic (right to left), Western or Arabic-Indic digits
+- One-screen setup: both characters, level and operations, with language, time, power-ups and sound in a Settings sheet
+- A short how-to on first launch, and Restart or Menu need a second tap so a bumped button never ends a match
+- Clear feedback: points float up from the tapped answer, and the other side sees "So close!" or "Wait for the next one"
+- Winner gets a crown and confetti; Rematch and Menu are icon buttons both players can read
+- The phone's Back button pauses the match instead of leaving it
 - No ads, no account, works offline as an installable web app
 
 See [docs/RESEARCH.md](docs/RESEARCH.md) for the rival review and the full feature plan.
@@ -39,7 +43,7 @@ js/avatars.js         character art (inline SVG)
 js/game.js            menu, match loop, scoring and power-ups
 sw.js                 offline cache
 manifest.webmanifest  install settings
-tests/                Node tests for the question generator
+tests/                Node tests for the question generator and offline cache
 ```
 
 ## Checks
