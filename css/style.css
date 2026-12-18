@@ -1116,3 +1116,41 @@ svg {
     font-size: 24px;
   }
 }
+
+/* Sheets can scroll on a short phone instead of clipping their close button. */
+.overlay .sheet {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #game {
+    grid-template-rows: minmax(0, 1fr) 40px minmax(0, 1fr);
+  }
+  .half {
+    display: grid;
+    grid-template-columns: minmax(124px, 1fr) minmax(0, 2.5fr);
+    grid-template-rows: 44px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 6px;
+  }
+  .half .hud {
+    grid-column: 1 / -1;
+  }
+  .half .q {
+    display: grid;
+    place-items: center;
+    padding: 3px 7px;
+    font-size: clamp(22px, 3.6vw, 34px);
+  }
+  .half .answers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(44px, 1fr);
+    gap: 6px;
+  }
+  .half .ans {
+    border-radius: 12px;
+    font-size: clamp(22px, 3.5vw, 30px);
+  }
+}

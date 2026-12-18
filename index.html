@@ -111,12 +111,12 @@
       <section class="half p1" id="half1"></section>
 
       <div class="overlay" id="pauseLayer" hidden>
-        <div class="sheet">
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
           <h2 class="flip" data-t="paused">Paused</h2>
           <button class="big" id="resumeBtn" data-t="resume">Resume</button>
           <button class="ghost" id="restartBtn" data-t="restart">Restart</button>
           <button class="ghost" id="menuBtn" data-t="menu">Menu</button>
-          <h2 data-t="paused">Paused</h2>
+          <h2 id="pauseTitle" data-t="paused">Paused</h2>
         </div>
       </div>
 

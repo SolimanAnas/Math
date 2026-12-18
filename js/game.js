@@ -65,6 +65,10 @@
         if (AV.list.includes(p.avatar)) d.avatar = p.avatar;
       });
     }
+    // Older saves may have both players using the same avatar.
+    if (s.players[0].avatar === s.players[1].avatar) {
+      s.players[1].avatar = AV.list.find((avatar) => avatar !== s.players[0].avatar);
+    }
     return s;
   }
 
@@ -310,6 +314,7 @@
   // ---------- sheets and the Android back button ----------
 
   let openSheet = null;
+  let sheetOpener = null;
 
   function pushHistory(tag) {
     try {
@@ -329,8 +334,10 @@
 
   function showSheet(id) {
     if (openSheet) return;
+    sheetOpener = document.activeElement;
     openSheet = $(id);
     openSheet.hidden = false;
+    $("#menu").inert = true;
     pushHistory("sheet");
     const first = openSheet.querySelector("[aria-pressed='true'], .big");
     if (first) first.focus({ preventScroll: true });
@@ -341,12 +348,20 @@
     const was = openSheet;
     openSheet.hidden = true;
     openSheet = null;
+    $("#menu").inert = false;
     if (was.id === "helpLayer" && !settings.seenHelp) {
       settings.seenHelp = true;
       save();
     }
     if (!fromBack) popHistory();
-    const back = was.id === "helpLayer" ? $("#helpBtn") : $("#settingsBtn");
+    const fallback = was.id === "helpLayer" ? $("#helpBtn") : $("#settingsBtn");
+    const opener = sheetOpener;
+    sheetOpener = null;
+    const back = opener?.classList.contains("summary")
+      ? $("#setup .summary") || fallback
+      : opener?.isConnected && $("#menu").contains(opener)
+        ? opener
+        : fallback;
     back.focus({ preventScroll: true });
   }
 
@@ -436,7 +451,23 @@
     }),
   );
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && openSheet) hideSheet(false);
+    const sheet = openSheet || (!$("#pauseLayer").hidden ? $("#pauseLayer") : null);
+    if (!sheet) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (openSheet) hideSheet(false);
+      else resume();
+    }
+    if (e.key !== "Tab") return;
+    const buttons = [...sheet.querySelectorAll("button:not(:disabled)")];
+    if (buttons.length < 1) return;
+    const first = buttons[0],
+      last = buttons.at(-1);
+    const current = document.activeElement;
+    if (!sheet.contains(current) || (e.shiftKey ? current === first : current === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
   });
 
   $("#menu").addEventListener("input", (e) => {
@@ -555,7 +586,7 @@
     G.left = settings.duration;
     G.last = performance.now();
     $("#endBar").hidden = true;
-    $("#pauseLayer").hidden = true;
+    setPauseLayer(false);
     disarm();
     G.ui.forEach((ui, i) => {
       const p = settings.players[i];
@@ -798,6 +829,13 @@
     G.last = now;
   }
 
+  function setPauseLayer(open) {
+    $("#pauseLayer").hidden = !open;
+    for (const selector of ["#half0", "#half1", "#pauseBtn", "#endBar"]) {
+      $(selector).inert = open;
+    }
+  }
+
   function pause() {
     if (G.state !== "play" && G.state !== "count") return;
     if (G.state === "count") {
@@ -810,14 +848,15 @@
     G.state = "paused";
     G.pausedAt = performance.now();
     disarm();
-    $("#pauseLayer").hidden = false;
+    setPauseLayer(true);
     $("#resumeBtn").focus({ preventScroll: true });
   }
 
   function resume() {
     if (G.state !== "paused") return;
     disarm();
-    $("#pauseLayer").hidden = true;
+    setPauseLayer(false);
+    $("#pauseBtn").focus({ preventScroll: true });
     if (G.resumeToCount) {
       countdown();
       return;
@@ -895,6 +934,7 @@
   }
 
   function showGame() {
+    if (openSheet || G.state !== "idle") return;
     unlockAudio();
     $("#menu").hidden = true;
     $("#game").hidden = false;
@@ -920,6 +960,8 @@
 
   function showMenu() {
     G.state = "idle";
+    disarm();
+    setPauseLayer(false);
     clearTimers();
     clearInterval(G.timer);
     G.timer = 0;
@@ -940,28 +982,30 @@
   $("#playBtn").addEventListener("click", showGame);
   $("#pauseBtn").addEventListener("click", pause);
   $("#resumeBtn").addEventListener("click", resume);
-  // Restart and Menu end the match, so they ask for a second tap.
+  // Only the latest destructive choice can be confirmed.
+  let armedButton = null;
+  let armedTimeout = 0;
   function confirmTap(btn, action) {
-    if (btn.dataset.armed) {
-      delete btn.dataset.armed;
-      btn.textContent = t(btn.dataset.t);
+    if (G.state !== "paused") return;
+    if (armedButton === btn) {
+      disarm();
       action();
       return;
     }
-    btn.dataset.armed = "1";
-    btn.textContent = t("sure");
-    setTimeout(() => {
-      if (!btn.dataset.armed) return;
-      delete btn.dataset.armed;
-      btn.textContent = t(btn.dataset.t);
-    }, 3000);
+    disarm();
+    armedButton = btn;
+    armedButton.dataset.armed = "1";
+    armedButton.textContent = t("sure");
+    armedTimeout = setTimeout(disarm, 3000);
   }
 
   function disarm() {
-    document.querySelectorAll("#pauseLayer [data-armed]").forEach((b) => {
-      delete b.dataset.armed;
-      b.textContent = t(b.dataset.t);
-    });
+    clearTimeout(armedTimeout);
+    armedTimeout = 0;
+    if (!armedButton) return;
+    delete armedButton.dataset.armed;
+    armedButton.textContent = t(armedButton.dataset.t);
+    armedButton = null;
   }
 
   $("#restartBtn").addEventListener("click", (e) => confirmTap(e.currentTarget, startMatch));
@@ -991,17 +1035,10 @@
 
   // ---------- boot ----------
 
-  function start(data) {
-    settings = sanitize((data && data.settings) || readStored());
-    buildGame();
-    renderMenu();
-    if (!settings.seenHelp) showSheet("#helpLayer");
-  }
-
-  const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({ settings }));
-  if (hot && hot.ready) hot.ready(start);
-  else start((hot && hot.data) || {});
+  settings = sanitize(readStored());
+  buildGame();
+  renderMenu();
+  if (!settings.seenHelp) showSheet("#helpLayer");
 
   try {
     if ("serviceWorker" in navigator && location.protocol === "https:") {
