@@ -1172,8 +1172,9 @@ svg {
 }
 
 .seg.mode button {
-  min-width: 120px;
-  font-size: 16px;
+  min-width: 96px;
+  padding: 0 10px;
+  font-size: 15px;
 }
 
 .robotcard .bigav {
@@ -1284,4 +1285,76 @@ svg {
 .half:not(.p0) .think i,
 #game:not(.solo) .half.p0 .think i {
   background: #fff;
+}
+
+/* ---------- practice ---------- */
+
+.duo.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.duo.single .pcard {
+  width: min(100%, 260px);
+  justify-self: center;
+}
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.chip.tbl {
+  min-height: 46px;
+}
+
+.chip.tbl .sym {
+  font-size: 20px;
+}
+
+.hint {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+#game.practice {
+  grid-template-rows: calc(48px + env(safe-area-inset-top)) minmax(0, 1fr);
+}
+
+#game.practice #half0,
+#game.practice .rail {
+  display: none;
+}
+
+#game.practice .mid {
+  padding-top: env(safe-area-inset-top);
+}
+
+#game.practice .half.p1 {
+  padding-inline: 14px;
+}
+
+.result .next {
+  margin: 6px 0 0;
+  font-weight: 700;
+}
+
+.result .facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.result .facts li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-weight: 800;
 }

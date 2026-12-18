@@ -5,8 +5,12 @@
   const Q = window.NumberClashQuestions;
   const STR = window.NumberClashStrings;
   const AV = window.NumberClashAvatars;
+  const PR = window.NumberClashPractice;
 
   const STORE_KEY = "numberClash.settings.v1";
+  const PRACTICE_KEY = "numberClash.practice.v1";
+  const PRACTICE_RIGHT_MS = 650;
+  const PRACTICE_WRONG_MS = 2000;
   const LEVELS = ["easy", "medium", "hard", "expert"];
   const AGES = [{ a: 5, b: 6 }, { a: 7, b: 8 }, { a: 9, b: 10 }, { a: 11 }];
   const OPS = ["add", "sub", "mul", "div"];
@@ -38,6 +42,7 @@
     seenHelp: false,
     mode: "duo",
     robot: "steady",
+    table: "mix",
     level: "easy",
     ops: ["add", "sub"],
     players: [
@@ -63,7 +68,8 @@
     }
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
-    if (raw.mode === "solo" || raw.mode === "duo") s.mode = raw.mode;
+    if (["duo", "solo", "practice"].includes(raw.mode)) s.mode = raw.mode;
+    if (raw.table === "mix" || PR.TABLES.includes(raw.table)) s.table = raw.table;
     if (SKILLS.includes(raw.robot)) s.robot = raw.robot;
     if (DURATIONS.includes(raw.duration)) s.duration = raw.duration;
     // Older saves kept a level and operations per player; take player 1's.
@@ -122,13 +128,14 @@
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
     );
   const solo = () => settings.mode === "solo";
+  const practice = () => settings.mode === "practice";
   const playerName = (i) =>
     solo() && i === 0
       ? t("robot")
-      : settings.players[i].name.trim() || t(solo() ? "you" : i ? "p2" : "p1");
+      : settings.players[i].name.trim() || t(settings.mode !== "duo" ? "you" : i ? "p2" : "p1");
   // Which player has a head start in this match (-1 for none). Solo mode has the
   // robot's speed instead.
-  const headFor = () => (solo() ? -1 : settings.head.player);
+  const headFor = () => (settings.mode === "duo" ? settings.head.player : -1);
   // How long player i waits before answering each question.
   const waitMs = (i) => (headFor() === 1 - i ? settings.head.secs * 1000 : 0);
   const clock = (secs) => {
@@ -238,10 +245,10 @@
   }
 
   function playerCard(p, i) {
-    const you = solo();
+    const you = settings.mode !== "duo";
     return `<article class="pcard p${i}">
       <div class="seat"><b>${esc(t(you ? "you" : i ? "p2" : "p1"))}</b><small>${esc(
-        t(you ? "youSeat" : i ? "seatBottom" : "seatTop"),
+        t(practice() ? "practiceSeat" : you ? "youSeat" : i ? "seatBottom" : "seatTop"),
       )}</small></div>
       <div class="pick">
         <button type="button" class="arrow prev" data-act="avatarStep" data-p="${i}" data-v="-1" aria-label="${esc(
@@ -279,14 +286,18 @@
       HEAD_SECS.map((n) => [n, `${num(n)} ${t("secShort")}`]),
       settings.head.secs,
     );
-    $("#headPref").hidden = solo();
-    $("#headSecsPref").hidden = solo() || settings.head.player < 0;
+    $("#headPref").hidden = settings.mode !== "duo";
+    $("#headSecsPref").hidden = settings.mode !== "duo" || settings.head.player < 0;
   }
 
   function summaryHTML() {
     return `<button type="button" class="summary" data-act="openSettings">
-        <span>${esc(t("time"))}: <b>${clock(settings.duration)}</b></span>
-        <span>${esc(t(settings.powers ? "powersOn" : "powersOff"))}</span>
+        ${
+          practice()
+            ? ""
+            : `<span>${esc(t("time"))}: <b>${clock(settings.duration)}</b></span>
+        <span>${esc(t(settings.powers ? "powersOn" : "powersOff"))}</span>`
+        }
         ${voiceOn() ? `<span>${esc(t("voiceOn"))}</span>` : ""}
         ${
           headFor() >= 0
@@ -299,7 +310,23 @@
       </button>`;
   }
 
+  function practiceCard() {
+    const tables = ["mix", ...PR.TABLES]
+      .map(
+        (n) =>
+          `<button type="button" class="chip tbl" data-act="table" data-v="${n}" aria-pressed="${
+            settings.table === n
+          }">${n === "mix" ? `<b>${esc(t("mix"))}</b>` : `<span class="sym">×${num(n)}</span>`}</button>`,
+      )
+      .join("");
+    return `<div class="lbl" id="tableLabel">${esc(t("table"))}</div>
+      <div class="tables" role="group" aria-labelledby="tableLabel">${tables}</div>
+      <p class="hint">${esc(fill(t("practiceHint"), { n: num(PR.ROUND) }))}</p>
+      ${summaryHTML()}`;
+  }
+
   function setupCard() {
+    if (practice()) return practiceCard();
     const levels = LEVELS.map(
       (l, k) =>
         `<button type="button" class="chip lvl" data-act="level" data-v="${l}" aria-pressed="${
@@ -401,14 +428,17 @@
       [
         ["duo", t("modeDuo")],
         ["solo", t("modeSolo")],
+        ["practice", t("modePractice")],
       ],
       settings.mode,
     );
     $("#segMode").setAttribute("aria-label", t("mode"));
-    $("#players").innerHTML =
-      (solo() ? robotCard() : playerCard(settings.players[0], 0)) +
-      `<span class="vs" aria-hidden="true">${esc(t("vs"))}</span>` +
-      playerCard(settings.players[1], 1);
+    $("#players").classList.toggle("single", practice());
+    $("#players").innerHTML = practice()
+      ? playerCard(settings.players[1], 1)
+      : (solo() ? robotCard() : playerCard(settings.players[0], 0)) +
+        `<span class="vs" aria-hidden="true">${esc(t("vs"))}</span>` +
+        playerCard(settings.players[1], 1);
   }
 
   // ---------- sheets and the Android back button ----------
@@ -502,7 +532,7 @@
       case "avatarStep": {
         // Step through the characters, skipping the one the other player has.
         const list = AV.list;
-        const taken = solo() ? null : settings.players[1 - pi].avatar;
+        const taken = settings.mode === "duo" ? settings.players[1 - pi].avatar : null;
         let k = list.indexOf(p.avatar);
         do k = (k + Number(v) + list.length) % list.length;
         while (list[k] === taken);
@@ -514,6 +544,9 @@
         break;
       case "robot":
         settings.robot = v;
+        break;
+      case "table":
+        settings.table = v === "mix" ? "mix" : Number(v);
         break;
       case "level":
         settings.level = v;
@@ -727,6 +760,10 @@
     setPauseLayer(false);
     disarm();
     $("#game").classList.toggle("solo", solo());
+    $("#game").classList.toggle("practice", practice());
+    G.pr = practice()
+      ? { round: PR.makeRound(settings.table, loadPractice()), at: 0, redo: new Set(), missed: [] }
+      : null;
     G.robotAt = 0;
     G.ui.forEach((ui, i) => {
       const p = settings.players[i];
@@ -804,7 +841,16 @@
   // Both players get the same question; each side sees the choices in its own order,
   // so nobody can copy where the other one taps.
   function nextQuestion() {
-    G.q = Q.generate({ level: settings.level, ops: settings.ops, avoid: G.q && G.q.key });
+    if (practice()) {
+      if (G.pr.at >= G.pr.round.length) {
+        finish();
+        return;
+      }
+      const [a, b] = G.pr.round[G.pr.at++];
+      G.q = Q.fromFact("mul", a, b);
+    } else {
+      G.q = Q.generate({ level: settings.level, ops: settings.ops, avoid: G.q && G.q.key });
+    }
     G.qStart = performance.now();
     G.nextAt = 0;
     const mark = settings.lang === "ar" ? "؟" : "?";
@@ -1010,11 +1056,103 @@
     if (!btn.classList.contains("ok")) btn.classList.add("show");
   }
 
+  // ---------- practice ----------
+
+  function loadPractice() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PRACTICE_KEY) || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function savePractice(stats) {
+    try {
+      localStorage.setItem(PRACTICE_KEY, JSON.stringify(stats));
+    } catch (e) {
+      /* storage full or blocked: practice still works for this round */
+    }
+  }
+
+  // No lockout and no rival in practice: a miss shows the right answer, and a
+  // missed or slow fact comes back a few questions later.
+  function practiceAnswer(i, k, now) {
+    const p = G.p[i];
+    const ui = G.ui[i];
+    const btn = ui.answers[k];
+    const [a, b] = G.pr.round[G.pr.at - 1];
+    const right = G.order[i][k] === G.q.answer;
+    const ms = now - G.qStart;
+    const stats = loadPractice();
+    const again = PR.record(stats, a, b, right, ms);
+    savePractice(stats);
+    const key = PR.factKey(...PR.orderForKey(a, b));
+    if (again && !G.pr.redo.has(key)) {
+      G.pr.redo.add(key);
+      G.pr.round.splice(Math.min(G.pr.at + 3, G.pr.round.length), 0, [b, a]);
+    }
+    if (right) {
+      p.score++;
+      p.correct++;
+      p.streak++;
+      p.best = Math.max(p.best, p.streak);
+      p.times.push(ms);
+      btn.classList.add("ok");
+      floatPoints(i, btn, 1);
+      bump(ui.score);
+      sfx("ok");
+      buzz(25);
+      G.nextAt = now + PRACTICE_RIGHT_MS;
+    } else {
+      p.wrong++;
+      p.streak = 0;
+      if (!G.pr.missed.includes(key)) G.pr.missed.push(key);
+      btn.classList.add("bad");
+      showRight(i);
+      toast(i, fill(t("practiceAgain"), { n: G.q.answer }), "wait");
+      sfx("bad");
+      G.nextAt = now + PRACTICE_WRONG_MS;
+    }
+    renderHud();
+  }
+
+  function practiceResult(ui, p) {
+    const total = p.correct + p.wrong;
+    const avg = p.times.length ? p.times.reduce((x, y) => x + y, 0) / p.times.length / 1000 : 0;
+    const missed = G.pr.missed
+      .slice(0, 4)
+      .map((key) => {
+        const [a, b] = key.split("x").map(Number);
+        return `<li dir="ltr">${num(a)} × ${num(b)} = ${num(a * b)}</li>`;
+      })
+      .join("");
+    const great = total && p.correct / total >= 0.8;
+    ui.half.classList.add("won");
+    ui.result.innerHTML = `${great ? CROWN : ""}<span class="rava">${AV.svg(
+      settings.players[1].avatar,
+    )}</span>
+      <h2>${esc(t(great ? "practiceGreat" : "practiceDone"))}</h2>
+      <dl>
+        <div><dt>${esc(t("correct"))}</dt><dd>${num(p.correct)}/${num(total)}</dd></div>
+        <div><dt>${esc(t("best"))}</dt><dd>${num(p.best)}</dd></div>
+        <div><dt>${esc(t("avg"))}</dt><dd>${p.times.length ? num(avg.toFixed(1)) + " " + esc(t("sec")) : "–"}</dd></div>
+      </dl>
+      ${missed ? `<p class="next">${esc(t("practiceNext"))}</p><ul class="facts">${missed}</ul>` : ""}`;
+    ui.result.hidden = false;
+    ui.toast.hidden = true;
+    if (great) confetti(ui.half);
+  }
+
   function answer(i, k) {
     const now = performance.now();
     const p = G.p[i];
     if (G.state !== "play" || !p || !G.q || G.nextAt || p.out || p.frozenUntil > now) return;
     if (now < G.qStart + waitMs(i)) return; // the other player's head start
+    if (practice()) {
+      practiceAnswer(i, k, now);
+      return;
+    }
     const ui = G.ui[i];
     const btn = ui.answers[k];
     const other = G.p[1 - i];
@@ -1088,7 +1226,9 @@
       const p = G.p[i];
       if (!p) return;
       ui.score.textContent = num(p.score);
-      ui.clock.textContent = clock(G.left);
+      ui.clock.textContent = G.pr
+        ? `${num(Math.min(G.pr.at, G.pr.round.length))}/${num(G.pr.round.length)}`
+        : clock(G.left);
       ui.clock.classList.toggle("low", G.left <= 10 && G.state === "play");
       const frozen = p.frozenUntil > now;
       const boosted = p.boostUntil > now;
@@ -1108,7 +1248,7 @@
           .map((n) => `<i class="dot${n < filled ? " on" : ""}"></i>`)
           .join("");
         ui.pl.textContent = "";
-        ui.power.hidden = !settings.powers || (solo() && i === 0);
+        ui.power.hidden = !settings.powers || (solo() && i === 0) || practice();
       }
     });
     G.ui.forEach((ui, i) => {
@@ -1131,7 +1271,7 @@
     const now = performance.now();
     if (G.state === "play") {
       const before = Math.ceil(G.left);
-      G.left -= (now - G.last) / 1000;
+      if (!practice()) G.left -= (now - G.last) / 1000; // practice has no clock
       const after = Math.ceil(G.left);
       if (after < before && after >= 1 && after <= 5) sfx("count");
       if (G.nextAt && now >= G.nextAt) nextQuestion();
@@ -1199,6 +1339,13 @@
     G.state = "over";
     hush();
     clearTimers();
+    if (G.pr) {
+      practiceResult(G.ui[1], G.p[1]);
+      renderHud();
+      sfx("win");
+      $("#endBar").hidden = false;
+      return;
+    }
     const [a, b] = G.p;
     let winner = -1;
     if (G.rope >= TARGET) winner = 0;

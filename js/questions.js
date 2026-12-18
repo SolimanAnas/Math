@@ -168,7 +168,17 @@
     return generate({ level, ops });
   }
 
-  const api = { generate, SYMBOL };
+  // A question for one given fact, e.g. ("mul", 7, 8) -> 7 × 8 = ?
+  function fromFact(op, left, right) {
+    const result = op === "mul" ? left * right : op === "add" ? left + right : null;
+    if (result === null) throw new Error("fromFact supports add and mul");
+    const f = { left, right, result };
+    const tokens = [left, SYMBOL[op], right, "=", "?"];
+    const choices = shuffle([result, ...distractors(result, op, f)]);
+    return { tokens, answer: result, choices, op, key: tokens.join(" ") };
+  }
+
+  const api = { generate, fromFact, SYMBOL };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
