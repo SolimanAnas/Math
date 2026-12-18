@@ -885,3 +885,283 @@ h1 {
     font-size: 24px;
   }
 }
+
+/* ---------- setup wizard ---------- */
+body:not(.playing) {
+  background: radial-gradient(ellipse at 50% 0, #ffe18a 0, #fff6de 410px, #fffaf0 850px);
+}
+#menu {
+  max-width: 620px;
+}
+.lobby-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  margin: 0;
+}
+[dir="rtl"] .eyebrow {
+  letter-spacing: normal;
+}
+#segLang {
+  box-shadow: none;
+  border: 1px solid #e9d6a6;
+}
+#segLang button {
+  min-height: 44px;
+  padding-inline: 10px;
+}
+#menu h1 {
+  margin-block: 13px 4px;
+  font-size: clamp(34px, 9vw, 54px);
+}
+#menu .tagline {
+  font-size: 15px;
+  line-height: 1.35;
+  color: #4c4353;
+}
+#menu .arena {
+  height: 100px;
+  margin-block: 15px 18px;
+  border-radius: 20px;
+  background: linear-gradient(114deg, #ff756b 0 49.5%, #fff4d0 49.5% 50.5%, #4d9bff 50.5%);
+  box-shadow: 0 4px 0 #48352a24;
+}
+[dir="rtl"] #menu .arena {
+  background: linear-gradient(246deg, #ff756b 0 49.5%, #fff4d0 49.5% 50.5%, #4d9bff 50.5%);
+}
+#menu .hav {
+  width: 72px;
+  padding: 4px;
+  border-width: 3px;
+  animation: none;
+}
+#menu .vs {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+}
+.wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: #f0e2c2;
+  border-radius: 16px;
+  padding: 4px;
+  margin: 0 0 14px;
+  list-style: none;
+}
+.wizard-progress li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 39px;
+  color: #584a48;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 14px;
+  text-align: center;
+}
+.wizard-progress b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ded0b1;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  font-size: 12px;
+}
+.wizard-progress [aria-current="step"] {
+  background: #26223a;
+  color: #fff;
+}
+.wizard-progress [aria-current="step"] b {
+  background: #ffdc6e;
+  color: #231e33;
+}
+.wizard-title {
+  font-size: 26px;
+  margin: 0;
+  line-height: 1.2;
+}
+.wizard-copy {
+  margin: 3px 0 11px;
+  color: #544b53;
+  line-height: 1.35;
+  font-size: 15px;
+}
+#menu .card {
+  border: 1px solid #e8dcc5;
+  box-shadow: 0 3px 0 #5936230d;
+  border-radius: 18px;
+  padding: 11px;
+}
+#menu .card.setup {
+  margin: 0;
+}
+#menu .card.setup .lbl:first-child {
+  margin-top: 0;
+}
+#menu .lbl {
+  color: #493f54;
+}
+#menu .chip {
+  font-size: 13px;
+  min-height: 52px;
+}
+#menu .chip small {
+  font-size: 11px;
+}
+#menu .chip[aria-pressed="true"] {
+  background: #29233c;
+  border-color: #29233c;
+}
+#menu .av {
+  width: 100%;
+  min-height: 44px;
+  aspect-ratio: auto;
+  display: grid;
+  place-items: center;
+}
+#menu .av svg {
+  width: 100%;
+  max-width: 44px;
+  aspect-ratio: 1;
+}
+#menu .avatars {
+  gap: 5px;
+}
+#menu .players {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#menu .card.p0 {
+  border-inline-start: 4px solid var(--red-d);
+}
+#menu .card.p1 {
+  border-inline-start: 4px solid var(--blue-d);
+}
+#menu .card h2 {
+  font-size: 19px;
+  margin-bottom: 4px;
+}
+#menu .card h2 small {
+  font-size: 12px;
+}
+#menu .field input {
+  min-height: 44px;
+  font-size: 16px;
+}
+#menu .players .lbl {
+  margin: 5px 0 2px;
+}
+.match-summary,
+.wizard-notice {
+  font-size: 14px;
+  margin: 4px 0 10px;
+  font-weight: 700;
+}
+.match-summary {
+  background: #f3e8cd;
+  border-radius: 10px;
+  padding: 4px 9px;
+}
+.wizard-notice {
+  color: #a52a24;
+}
+.wizard-notice:empty {
+  margin: 0;
+}
+.wizard-details {
+  margin-top: 7px;
+  border-bottom: 1px solid #e5d8bc;
+}
+.wizard-details summary {
+  min-height: 44px;
+  padding-block: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wizard-details p {
+  margin: 0 0 9px;
+  color: #544b53;
+}
+#menu .prefs {
+  margin: 4px 0 10px;
+  justify-content: start;
+}
+#menu .pref {
+  align-items: start;
+}
+#menu .seg button {
+  min-height: 44px;
+}
+#menu .playbar {
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+  background: #fffaf0;
+  border-top: 1px solid #eadfc8;
+  margin-top: 6px;
+  z-index: 2;
+}
+#menu .play,
+#menu .wizard-secondary {
+  border-radius: 13px;
+  min-height: 48px;
+  padding: 4px 12px;
+  font-size: 16px;
+  line-height: 1.15;
+  font-weight: 800;
+  box-shadow: none;
+}
+#menu .play {
+  flex: 2;
+  background: #226345;
+  color: #fff;
+  border: 1px solid #226345;
+}
+#menu .play:active {
+  transform: none;
+  background: #16492e;
+}
+.wizard-secondary {
+  flex: 1;
+  background: #fff;
+  border: 1px solid #cfc2a5;
+}
+@media (max-width: 350px) {
+  #menu .avatars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #menu .levels,
+  #menu .ops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 560px) {
+  #menu .players {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #menu .avatars {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* On step two, give character choices the space used by the intro. */
+#menu[data-step="players"] .tagline,
+#menu[data-step="players"] .arena {
+  display: none;
+}
+
+#menu[data-step="players"] h1 {
+  font-size: clamp(26px, 7vw, 36px);
+  margin-bottom: 12px;
+}

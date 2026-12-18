@@ -10,8 +10,8 @@ async function checkOfflineCache() {
   const request = { method: "GET", url };
   const cachesByName = new Map([
     ["sibling-app-v1", new Map([[url, "sibling response"]])],
-    ["number-clash-v1", new Map()],
-    ["number-clash-v2", new Map([[url, "Math response"]])],
+    ["number-clash-v2", new Map()],
+    ["number-clash-v3", new Map([[url, "Math response"]])],
   ]);
   const listeners = new Map();
   let claimed = false;
@@ -52,7 +52,7 @@ async function checkOfflineCache() {
   });
   await activation;
   assert.ok(claimed);
-  assert.deepEqual([...cachesByName.keys()], ["sibling-app-v1", "number-clash-v2"]);
+  assert.deepEqual([...cachesByName.keys()], ["sibling-app-v1", "number-clash-v3"]);
   assert.equal(cachesByName.get("sibling-app-v1").get(url), "sibling response");
   console.log("offline cache: sibling cache preserved and Math cache served");
 }
