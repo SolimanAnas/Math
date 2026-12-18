@@ -6,9 +6,13 @@
   const STR = window.NumberClashStrings;
   const AV = window.NumberClashAvatars;
   const PR = window.NumberClashPractice;
+  const RW = window.NumberClashRewards;
 
   const STORE_KEY = "numberClash.settings.v1";
   const PRACTICE_KEY = "numberClash.practice.v1";
+  const REWARDS_KEY = "numberClash.rewards.v1";
+  // The day of the daily challenge being played, or null for a normal match.
+  let dailyKey = null;
   const PRACTICE_RIGHT_MS = 650;
   const PRACTICE_WRONG_MS = 2000;
   const LEVELS = ["easy", "medium", "hard", "expert"];
@@ -69,7 +73,8 @@
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
     if (["duo", "solo", "practice"].includes(raw.mode)) s.mode = raw.mode;
-    if (raw.table === "mix" || PR.TABLES.includes(raw.table)) s.table = raw.table;
+    if (raw.table === "mix" || raw.table === "random" || PR.TABLES.includes(raw.table))
+      s.table = raw.table;
     if (SKILLS.includes(raw.robot)) s.robot = raw.robot;
     if (DURATIONS.includes(raw.duration)) s.duration = raw.duration;
     // Older saves kept a level and operations per player; take player 1's.
@@ -127,15 +132,17 @@
       /[&<>"']/g,
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
     );
-  const solo = () => settings.mode === "solo";
-  const practice = () => settings.mode === "practice";
+  // A daily challenge plays like practice, whatever mode the menu is on.
+  const daily = () => !!dailyKey;
+  const solo = () => settings.mode === "solo" && !daily();
+  const practice = () => settings.mode === "practice" || daily();
   const playerName = (i) =>
     solo() && i === 0
       ? t("robot")
       : settings.players[i].name.trim() || t(settings.mode !== "duo" ? "you" : i ? "p2" : "p1");
   // Which player has a head start in this match (-1 for none). Solo mode has the
   // robot's speed instead.
-  const headFor = () => (settings.mode === "duo" ? settings.head.player : -1);
+  const headFor = () => (settings.mode === "duo" && !daily() ? settings.head.player : -1);
   // How long player i waits before answering each question.
   const waitMs = (i) => (headFor() === 1 - i ? settings.head.secs * 1000 : 0);
   const clock = (secs) => {
@@ -311,17 +318,29 @@
   }
 
   function practiceCard() {
-    const tables = ["mix", ...PR.TABLES]
+    const tables = ["mix", "random", ...PR.TABLES]
       .map(
         (n) =>
-          `<button type="button" class="chip tbl" data-act="table" data-v="${n}" aria-pressed="${
+          `<button type="button" class="chip tbl${typeof n === "string" ? " wide" : ""}" data-act="table" data-v="${n}" aria-pressed="${
             settings.table === n
-          }">${n === "mix" ? `<b>${esc(t("mix"))}</b>` : `<span class="sym">×${num(n)}</span>`}</button>`,
+          }">${
+            n === "random"
+              ? `${DICE}<b>${esc(t("random"))}</b>`
+              : n === "mix"
+                ? `<b>${esc(t("mix"))}</b>`
+                : `<span class="sym">×${num(n)}</span>`
+          }</button>`,
       )
       .join("");
+    const hint =
+      settings.table === "mix"
+        ? "mixHint"
+        : settings.table === "random"
+          ? "randomHint"
+          : "practiceHint";
     return `<div class="lbl" id="tableLabel">${esc(t("table"))}</div>
       <div class="tables" role="group" aria-labelledby="tableLabel">${tables}</div>
-      <p class="hint">${esc(fill(t("practiceHint"), { n: num(PR.ROUND) }))}</p>
+      <p class="hint">${esc(fill(t(hint), { n: PR.ROUND, a: 2, b: 10 }))}</p>
       ${summaryHTML()}`;
   }
 
@@ -367,6 +386,7 @@
 
   function renderMenu() {
     applyLang();
+    renderJar();
     seg(
       $("#segLang"),
       "lang",
@@ -441,6 +461,136 @@
         playerCard(settings.players[1], 1);
   }
 
+  // ---------- stars, characters and the daily challenge ----------
+
+  const DICE =
+    '<svg class="dice" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="8.2" cy="8.2" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="15.8" cy="15.8" r="1.7" fill="currentColor"/></svg>';
+  const STAR_ICON =
+    '<svg class="staricon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#ffd23f" stroke="#1f2430" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const LOCK_ICON =
+    '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#1f2430"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#1f2430" stroke-width="2.4"/></svg>';
+
+  function loadRewards() {
+    try {
+      return RW.sanitize(JSON.parse(localStorage.getItem(REWARDS_KEY) || "{}"));
+    } catch (e) {
+      return RW.fresh();
+    }
+  }
+
+  function saveRewards(state) {
+    try {
+      localStorage.setItem(REWARDS_KEY, JSON.stringify(state));
+    } catch (e) {
+      /* storage full or blocked: stars from this match are lost */
+    }
+  }
+
+  const today = () => RW.dayKey(new Date());
+
+  function renderJar() {
+    const r = loadRewards();
+    const key = today();
+    const done = r.done === key;
+    $("#jarBtn").innerHTML = `<span class="count">${STAR_ICON}<b>${num(r.stars)}</b></span>
+      <span class="daily${done ? " done" : ""}">${esc(
+        done ? t("dailyDoneShort") : fill(t("dailyShort"), { n: RW.dailyTable(key) }),
+      )}</span>`;
+    $("#jarBtn").setAttribute("aria-label", fill(t("jarLabel"), { n: r.stars }));
+    if (openSheet && openSheet.id === "rewardsLayer") renderRewards();
+  }
+
+  function renderRewards() {
+    const r = loadRewards();
+    const key = today();
+    const done = r.done === key;
+    const streak = RW.streakNow(r, key);
+    const next = RW.nextUnlock(r.stars);
+    const prev = [...RW.UNLOCKS].reverse().find((u) => u.stars <= r.stars);
+    const from = prev ? prev.stars : 0;
+    const pct = next ? Math.round(((r.stars - from) / (next.stars - from)) * 100) : 100;
+    const friends = AV.list
+      .map((id) => {
+        const open = RW.isOpen(id, r.stars);
+        const need = (RW.UNLOCKS.find((u) => u.id === id) || {}).stars;
+        return `<li class="${open ? "open" : "locked"}">${AV.svg(id)}<span>${
+          open ? esc(t("av_" + id)) : `${LOCK_ICON}${num(need)}`
+        }</span></li>`;
+      })
+      .join("");
+    $("#rewardsBody").innerHTML = `<div class="jarbig">${STAR_ICON}<b>${num(r.stars)}</b></div>
+      <div class="nextup">
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <p>${esc(next ? fill(t("nextFriend").replace("{who}", t("av_" + next.id)), { n: next.stars - r.stars }) : t("allFriends"))}</p>
+      </div>
+      <section class="dailycard${done ? " done" : ""}">
+        <h3>${esc(t("dailyTitle"))}</h3>
+        <p>${esc(
+          done
+            ? t("dailyDone")
+            : fill(t("dailyHint"), {
+                t: RW.dailyTable(key),
+                n: RW.DAILY.size,
+                k: RW.DAILY.pass,
+                s: RW.DAILY.stars,
+              }),
+        )}</p>
+        ${streak ? `<p class="streak">${esc(fill(t(streak === 1 ? "streakOne" : "streak"), { n: streak }))}</p>` : ""}
+        ${done ? "" : `<button type="button" class="big go" data-act="daily">${esc(t("dailyGo"))}</button>`}
+      </section>
+      <h3 class="lbl">${esc(t("friends"))}</h3>
+      <ul class="friends">${friends}</ul>
+      <p class="hint">${esc(fill(t("howStars"), { a: 1, b: 2, c: 3 }))}</p>`;
+  }
+
+  // Works out the stars for a finished match, saves them, and returns what to show.
+  function awardMatch(winner) {
+    const r = loadRewards();
+    let stars = 0;
+    let note = "";
+    if (dailyKey) {
+      const res = RW.finishDaily(r, dailyKey, G.p[1].correct);
+      stars = res.stars;
+      note = res.already ? "dailyAlready" : res.passed ? "dailyWon" : "dailyMissed";
+      saveRewards(r);
+      return { stars, per: [0, stars], unlocked: res.unlocked, note };
+    }
+    let per = [0, 0];
+    if (practice()) {
+      stars = RW.matchStars({ mode: "practice", right: G.p[1].correct, wrong: G.p[1].wrong });
+      per = [0, stars];
+    } else if (solo()) {
+      stars = RW.matchStars({ mode: "solo", right: G.p[1].correct, won: winner === 1 });
+      per = [0, stars];
+    } else {
+      per = G.p.map((p) => (p.correct > 0 ? 1 : 0));
+      stars = per[0] + per[1];
+    }
+    const unlocked = RW.award(r, stars);
+    saveRewards(r);
+    return { stars, per, unlocked, note };
+  }
+
+  function rewardHTML(gain, i) {
+    const n = gain.per[i];
+    let html = "";
+    if (gain.note)
+      html += `<p class="dnote">${esc(fill(t(gain.note), { k: RW.DAILY.pass, n: RW.DAILY.size }))}</p>`;
+    if (n) html += `<p class="earned">${STAR_ICON}<b>+${num(n)}</b></p>`;
+    gain.unlocked.forEach((id) => {
+      html += `<p class="unlock"><span class="mini">${AV.svg(id)}</span>${esc(
+        t("newFriend").replace("{who}", t("av_" + id)),
+      )}</p>`;
+    });
+    return html;
+  }
+
+  function startDaily() {
+    dailyKey = today();
+    hideSheet(true);
+    showGame();
+  }
+
   // ---------- sheets and the Android back button ----------
 
   let openSheet = null;
@@ -484,7 +634,12 @@
       save();
     }
     if (!fromBack) popHistory();
-    const fallback = was.id === "helpLayer" ? $("#helpBtn") : $("#settingsBtn");
+    const fallback =
+      was.id === "helpLayer"
+        ? $("#helpBtn")
+        : was.id === "rewardsLayer"
+          ? $("#jarBtn")
+          : $("#settingsBtn");
     const opener = sheetOpener;
     sheetOpener = null;
     const back = opener?.classList.contains("summary")
@@ -498,6 +653,10 @@
   function onAct(e) {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
+    if (b.dataset.act === "daily") {
+      startDaily();
+      return;
+    }
     const { act, v } = b.dataset;
     const pi = Number(b.dataset.p);
     const p = settings.players[pi];
@@ -531,7 +690,8 @@
         break;
       case "avatarStep": {
         // Step through the characters, skipping the one the other player has.
-        const list = AV.list;
+        const stars = loadRewards().stars;
+        const list = AV.list.filter((id) => RW.isOpen(id, stars) || id === p.avatar);
         const taken = settings.mode === "duo" ? settings.players[1 - pi].avatar : null;
         let k = list.indexOf(p.avatar);
         do k = (k + Number(v) + list.length) % list.length;
@@ -546,7 +706,7 @@
         settings.robot = v;
         break;
       case "table":
-        settings.table = v === "mix" ? "mix" : Number(v);
+        settings.table = v === "mix" || v === "random" ? v : Number(v);
         break;
       case "level":
         settings.level = v;
@@ -596,7 +756,12 @@
   });
   $("#helpBtn").addEventListener("click", () => showSheet("#helpLayer"));
   $("#settingsBtn").addEventListener("click", () => showSheet("#settingsLayer"));
-  document.querySelectorAll("#settingsLayer, #helpLayer").forEach((layer) =>
+  $("#jarBtn").addEventListener("click", () => {
+    renderRewards();
+    showSheet("#rewardsLayer");
+  });
+  $("#rewardsLayer").addEventListener("click", onAct);
+  document.querySelectorAll("#settingsLayer, #helpLayer, #rewardsLayer").forEach((layer) =>
     layer.addEventListener("click", (e) => {
       if (e.target === layer || e.target.closest("[data-close]")) hideSheet(false);
     }),
@@ -761,8 +926,20 @@
     disarm();
     $("#game").classList.toggle("solo", solo());
     $("#game").classList.toggle("practice", practice());
+    // Random picks a new table for every round, and the player's name shows which one.
+    let table = settings.table;
+    if (table === "random") {
+      const pool = PR.TABLES.filter((n) => n !== G.lastRandom);
+      table = G.lastRandom = pool[Math.floor(Math.random() * pool.length)];
+    }
+    const shown = dailyKey ? RW.dailyTable(dailyKey) : settings.table === "random" ? table : 0;
     G.pr = practice()
-      ? { round: PR.makeRound(settings.table, loadPractice()), at: 0, redo: new Set(), missed: [] }
+      ? {
+          round: dailyKey ? RW.dailyRound(dailyKey) : PR.makeRound(table, loadPractice()),
+          at: 0,
+          redo: new Set(),
+          missed: [],
+        }
       : null;
     G.robotAt = 0;
     G.ui.forEach((ui, i) => {
@@ -782,7 +959,8 @@
         ui.qbox.removeAttribute("tabindex");
         ui.qbox.removeAttribute("aria-label");
       }
-      ui.name.textContent = playerName(i);
+      ui.name.textContent =
+        playerName(i) + (practice() && shown && i === 1 ? ` · ×${num(shown)}` : "");
       ui.result.hidden = true;
       ui.toast.hidden = true;
       ui.half.querySelectorAll(".confetti, .plus").forEach((n) => n.remove());
@@ -1088,7 +1266,8 @@
     const again = PR.record(stats, a, b, right, ms);
     savePractice(stats);
     const key = PR.factKey(...PR.orderForKey(a, b));
-    if (again && !G.pr.redo.has(key)) {
+    // The daily challenge keeps its ten questions, so every phone plays the same one.
+    if (again && !dailyKey && !G.pr.redo.has(key)) {
       G.pr.redo.add(key);
       G.pr.round.splice(Math.min(G.pr.at + 3, G.pr.round.length), 0, [b, a]);
     }
@@ -1128,11 +1307,13 @@
       })
       .join("");
     const great = total && p.correct / total >= 0.8;
+    const gain = awardMatch(-1);
     ui.half.classList.add("won");
     ui.result.innerHTML = `${great ? CROWN : ""}<span class="rava">${AV.svg(
       settings.players[1].avatar,
     )}</span>
-      <h2>${esc(t(great ? "practiceGreat" : "practiceDone"))}</h2>
+      <h2>${esc(t(dailyKey ? "dailyTitle" : great ? "practiceGreat" : "practiceDone"))}</h2>
+      ${rewardHTML(gain, 1)}
       <dl>
         <div><dt>${esc(t("correct"))}</dt><dd>${num(p.correct)}/${num(total)}</dd></div>
         <div><dt>${esc(t("best"))}</dt><dd>${num(p.best)}</dd></div>
@@ -1351,6 +1532,7 @@
     if (G.rope >= TARGET) winner = 0;
     else if (G.rope <= -TARGET) winner = 1;
     else if (a.score !== b.score) winner = a.score > b.score ? 0 : 1;
+    const gain = awardMatch(winner);
 
     G.ui.forEach((ui, i) => {
       const p = G.p[i];
@@ -1369,6 +1551,7 @@
         robot ? "robot" : settings.players[i].avatar,
       )}</span>
         <h2>${esc(title)}</h2>
+        ${robot ? "" : rewardHTML(gain, i)}
         <dl>
           <div><dt>${esc(t("correct"))}</dt><dd>${num(p.correct)}</dd></div>
           <div><dt>${esc(t("wrong"))}</dt><dd>${num(p.wrong)}</dd></div>
@@ -1437,6 +1620,7 @@
 
   function showMenu() {
     G.state = "idle";
+    dailyKey = null;
     hush();
     disarm();
     setPauseLayer(false);
@@ -1457,7 +1641,10 @@
     renderMenu();
   }
 
-  $("#playBtn").addEventListener("click", showGame);
+  $("#playBtn").addEventListener("click", () => {
+    dailyKey = null;
+    showGame();
+  });
   $("#pauseBtn").addEventListener("click", pause);
   $("#resumeBtn").addEventListener("click", resume);
   // Only the latest destructive choice can be confirmed.

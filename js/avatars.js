@@ -67,6 +67,61 @@
       cheeks(70),
   };
 
+  // Characters children unlock with stars (see js/rewards.js).
+  Object.assign(ART, {
+    cat:
+      `<path d="M16 14 L40 32 L18 48Z M84 14 L60 32 L82 48Z" fill="#8f8aa6"/>` +
+      `<path d="M22 24 L34 33 L23 41Z M78 24 L66 33 L77 41Z" fill="#ffc6d3"/>` +
+      `<ellipse cx="50" cy="60" rx="36" ry="31" fill="#a7a2bd"/>` +
+      eye(38, 56) +
+      eye(62, 56) +
+      `<path d="M46 66 L54 66 L50 71Z" fill="#ff7f9c"/>` +
+      `<path d="M50 71 Q44 77 39 73 M50 71 Q56 77 61 73" fill="none" stroke="#1f2430" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M14 62 L30 64 M14 70 L30 68 M86 62 L70 64 M86 70 L70 68" stroke="#1f2430" stroke-width="2" stroke-linecap="round"/>`,
+    penguin:
+      `<ellipse cx="50" cy="56" rx="38" ry="38" fill="#26304a"/>` +
+      `<path d="M50 34 C32 34 24 48 24 62 C24 80 36 90 50 90 C64 90 76 80 76 62 C76 48 68 34 50 34Z" fill="#fff"/>` +
+      eye(39, 54) +
+      eye(61, 54) +
+      `<path d="M42 64 L58 64 L50 74Z" fill="#ffa62b"/>` +
+      cheeks(68),
+    koala:
+      `<circle cx="20" cy="36" r="17" fill="#9aa3ad"/><circle cx="80" cy="36" r="17" fill="#9aa3ad"/>` +
+      `<circle cx="20" cy="36" r="9" fill="#f1d9e0"/><circle cx="80" cy="36" r="9" fill="#f1d9e0"/>` +
+      `<ellipse cx="50" cy="58" rx="33" ry="31" fill="#b4bcc6"/>` +
+      eye(37, 52) +
+      eye(63, 52) +
+      `<ellipse cx="50" cy="66" rx="8" ry="10" fill="#3a3f4b"/>` +
+      smile(80, 6),
+    unicorn:
+      `<path d="M50 2 L57 30 L43 30Z" fill="#ffd23f" stroke="#e0a800" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M24 18 L36 36 L20 40Z M76 18 L64 36 L80 40Z" fill="#fff"/>` +
+      `<ellipse cx="50" cy="60" rx="34" ry="32" fill="#fff"/>` +
+      `<path d="M18 46 C14 30 28 24 36 30 C30 34 26 42 26 52Z" fill="#b388ff"/>` +
+      `<path d="M82 46 C86 30 72 24 64 30 C70 34 74 42 74 52Z" fill="#ff8fc7"/>` +
+      eye(39, 58) +
+      eye(61, 58) +
+      smile(72, 8) +
+      cheeks(68),
+    dino:
+      `<path d="M30 20 L38 30 L26 32Z M46 12 L54 26 L40 26Z M64 16 L68 30 L56 28Z" fill="#ffb21f"/>` +
+      `<ellipse cx="50" cy="58" rx="38" ry="33" fill="#5fc4a8"/>` +
+      `<ellipse cx="50" cy="74" rx="24" ry="12" fill="#a6ead6"/>` +
+      eye(36, 50) +
+      eye(64, 50) +
+      `<circle cx="44" cy="68" r="2" fill="#1f2430"/><circle cx="56" cy="68" r="2" fill="#1f2430"/>` +
+      smile(76, 10),
+    dragon:
+      `<path d="M28 30 C22 18 26 8 34 6 C32 14 34 22 38 28Z M72 30 C78 18 74 8 66 6 C68 14 66 22 62 28Z" fill="#ffd23f"/>` +
+      `<path d="M10 40 L24 34 L22 50Z M90 40 L76 34 L78 50Z" fill="#c23a5a"/>` +
+      `<ellipse cx="50" cy="58" rx="34" ry="32" fill="#e8476a"/>` +
+      `<ellipse cx="50" cy="72" rx="20" ry="13" fill="#ffb3c4"/>` +
+      eye(37, 52) +
+      eye(63, 52) +
+      `<circle cx="44" cy="70" r="2.4" fill="#7a1d33"/><circle cx="56" cy="70" r="2.4" fill="#7a1d33"/>` +
+      smile(78, 7),
+  });
+
   const list = Object.keys(ART);
 
   // The robot opponent in solo mode; it is not offered as a character to pick.
