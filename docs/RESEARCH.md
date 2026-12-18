@@ -52,7 +52,7 @@ Sources: [Math Duel: 2 Player Study Quiz](https://apps.apple.com/us/app/math-due
 - [x] End screen with right, wrong, best streak and average answer time for each player
 - [x] True multi-touch: both players can tap at the same moment
 - [x] Works offline as an installable web app (PWA), screen stays awake during a match
-- [ ] Optional handicap for siblings of different ages (separate level per player)
+- [x] Head start for siblings of different ages: the other player waits 1, 2 or 3 seconds on each question, so both still share one question
 - [ ] Adaptive level that adjusts to the players during the match
 - [x] Solo mode against a friendly robot with three speeds (Chill, Steady, Speedy)
 - [x] Questions read aloud in English or Arabic, with tap to hear again

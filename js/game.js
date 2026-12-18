@@ -10,6 +10,7 @@
   const LEVELS = ["easy", "medium", "hard", "expert"];
   const AGES = [{ a: 5, b: 6 }, { a: 7, b: 8 }, { a: 9, b: 10 }, { a: 11 }];
   const OPS = ["add", "sub", "mul", "div"];
+  const HEAD_SECS = [1, 2, 3];
   const DURATIONS = [60, 90, 120];
   const TARGET = 10; // steps from the middle to a gate
   const FREEZE_MS = 3000;
@@ -30,6 +31,8 @@
     digits: "western",
     sound: true,
     voice: false,
+    // A head start for one player: the other one waits `secs` before answering.
+    head: { player: -1, secs: 2 },
     duration: 90,
     powers: true,
     seenHelp: false,
@@ -54,6 +57,10 @@
     if (raw.digits === "arabic" || raw.digits === "western") s.digits = raw.digits;
     if (typeof raw.sound === "boolean") s.sound = raw.sound;
     if (typeof raw.voice === "boolean") s.voice = raw.voice;
+    if (raw.head && typeof raw.head === "object") {
+      if ([-1, 0, 1].includes(raw.head.player)) s.head.player = raw.head.player;
+      if (HEAD_SECS.includes(raw.head.secs)) s.head.secs = raw.head.secs;
+    }
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
     if (raw.mode === "solo" || raw.mode === "duo") s.mode = raw.mode;
@@ -119,6 +126,11 @@
     solo() && i === 0
       ? t("robot")
       : settings.players[i].name.trim() || t(solo() ? "you" : i ? "p2" : "p1");
+  // Which player has a head start in this match (-1 for none). Solo mode has the
+  // robot's speed instead.
+  const headFor = () => (solo() ? -1 : settings.head.player);
+  // How long player i waits before answering each question.
+  const waitMs = (i) => (headFor() === 1 - i ? settings.head.secs * 1000 : 0);
   const clock = (secs) => {
     const s = Math.max(0, Math.ceil(secs));
     return num(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
@@ -249,6 +261,44 @@
     </article>`;
   }
 
+  // The head-start rows name the players, so they follow name edits.
+  function renderHeadPrefs() {
+    seg(
+      $("#segHead"),
+      "headPlayer",
+      [
+        [-1, t("off")],
+        [0, playerName(0)],
+        [1, playerName(1)],
+      ],
+      settings.head.player,
+    );
+    seg(
+      $("#segHeadSecs"),
+      "headSecs",
+      HEAD_SECS.map((n) => [n, `${num(n)} ${t("secShort")}`]),
+      settings.head.secs,
+    );
+    $("#headPref").hidden = solo();
+    $("#headSecsPref").hidden = solo() || settings.head.player < 0;
+  }
+
+  function summaryHTML() {
+    return `<button type="button" class="summary" data-act="openSettings">
+        <span>${esc(t("time"))}: <b>${clock(settings.duration)}</b></span>
+        <span>${esc(t(settings.powers ? "powersOn" : "powersOff"))}</span>
+        ${voiceOn() ? `<span>${esc(t("voiceOn"))}</span>` : ""}
+        ${
+          headFor() >= 0
+            ? `<span>${esc(t("headStart"))}: <b>${esc(playerName(headFor()))} +${num(
+                settings.head.secs,
+              )} ${esc(t("secShort"))}</b></span>`
+            : ""
+        }
+        <span class="chg">${esc(t("change"))}</span>
+      </button>`;
+  }
+
   function setupCard() {
     const levels = LEVELS.map(
       (l, k) =>
@@ -269,12 +319,7 @@
       <div class="lbl" id="opsLabel">${esc(t("ops"))}</div>
       <div class="ops" role="group" aria-labelledby="opsLabel">${ops}</div>
       <p class="notice" id="opsNotice" role="status"></p>
-      <button type="button" class="summary" data-act="openSettings">
-        <span>${esc(t("time"))}: <b>${clock(settings.duration)}</b></span>
-        <span>${esc(t(settings.powers ? "powersOn" : "powersOff"))}</span>
-        ${voiceOn() ? `<span>${esc(t("voiceOn"))}</span>` : ""}
-        <span class="chg">${esc(t("change"))}</span>
-      </button>`;
+      ${summaryHTML()}`;
   }
 
   function applyLang() {
@@ -347,6 +392,7 @@
       settings.voice,
     );
     $("#voicePref").hidden = !synth;
+    renderHeadPrefs();
     voiceNotice();
     $("#setup").innerHTML = setupCard();
     seg(
@@ -440,6 +486,12 @@
         break;
       case "sound":
         settings.sound = v === "true";
+        break;
+      case "headPlayer":
+        settings.head.player = Number(v);
+        break;
+      case "headSecs":
+        settings.head.secs = Number(v);
         break;
       case "voice":
         settings.voice = v === "true";
@@ -541,6 +593,8 @@
     if (!el.matches("input[data-p]")) return;
     settings.players[Number(el.dataset.p)].name = el.value.slice(0, 12);
     save();
+    renderHeadPrefs();
+    if (headFor() >= 0) $("#setup .summary").outerHTML = summaryHTML();
   });
 
   // ---------- game ----------
@@ -678,7 +732,7 @@
       const p = settings.players[i];
       const robot = solo() && i === 0;
       ui.ava.innerHTML = AV.svg(robot ? "robot" : p.avatar);
-      ui.think.hidden = !robot;
+      ui.think.hidden = !robot && !waitMs(i);
       ui.answers.forEach((b) => (b.tabIndex = robot ? -1 : 0));
       const speak = voiceOn() && !robot;
       ui.qbox.classList.toggle("speak", speak);
@@ -695,7 +749,7 @@
       ui.result.hidden = true;
       ui.toast.hidden = true;
       ui.half.querySelectorAll(".confetti, .plus").forEach((n) => n.remove());
-      ui.half.classList.remove("frozen", "boosted", "won", "lost", "out");
+      ui.half.classList.remove("frozen", "boosted", "won", "lost", "out", "waiting");
       ui.expr.innerHTML = "";
       ui.answers.forEach((b) => {
         b.textContent = "";
@@ -960,6 +1014,7 @@
     const now = performance.now();
     const p = G.p[i];
     if (G.state !== "play" || !p || !G.q || G.nextAt || p.out || p.frozenUntil > now) return;
+    if (now < G.qStart + waitMs(i)) return; // the other player's head start
     const ui = G.ui[i];
     const btn = ui.answers[k];
     const other = G.p[1 - i];
@@ -1055,6 +1110,14 @@
         ui.pl.textContent = "";
         ui.power.hidden = !settings.powers || (solo() && i === 0);
       }
+    });
+    G.ui.forEach((ui, i) => {
+      const wait = waitMs(i);
+      if (!wait) return;
+      const open = G.state === "play" && G.q && !G.nextAt;
+      const left = open ? Math.max(0, G.qStart + wait - now) : 0;
+      ui.half.classList.toggle("waiting", left > 0);
+      ui.bar.style.width = `${(left / wait) * 100}%`;
     });
     if (solo()) {
       const ui = G.ui[0];
