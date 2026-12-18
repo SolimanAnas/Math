@@ -1267,3 +1267,21 @@ svg {
 .q.speak .spk {
   display: block;
 }
+
+/* ---------- head start ---------- */
+
+.seg.names button {
+  max-width: 7.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.half.waiting .ans {
+  opacity: 0.5;
+}
+
+.half:not(.p0) .think i,
+#game:not(.solo) .half.p0 .think i {
+  background: #fff;
+}
