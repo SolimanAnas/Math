@@ -69,6 +69,17 @@
 
   const list = Object.keys(ART);
 
+  // The robot opponent in solo mode; it is not offered as a character to pick.
+  ART.robot =
+    `<rect x="47" y="4" width="6" height="14" rx="3" fill="#8a93a8"/><circle cx="50" cy="6" r="6" fill="#ff5b4f"/>` +
+    `<rect x="8" y="40" width="10" height="24" rx="5" fill="#8a93a8"/><rect x="82" y="40" width="10" height="24" rx="5" fill="#8a93a8"/>` +
+    `<rect x="16" y="18" width="68" height="70" rx="18" fill="#c9d3e6"/>` +
+    `<rect x="24" y="30" width="52" height="30" rx="12" fill="#1f2430"/>` +
+    `<circle cx="38" cy="45" r="7" fill="#5ce1ff"/><circle cx="62" cy="45" r="7" fill="#5ce1ff"/>` +
+    `<circle cx="40" cy="43" r="2.4" fill="#fff"/><circle cx="64" cy="43" r="2.4" fill="#fff"/>` +
+    `<rect x="34" y="68" width="32" height="8" rx="4" fill="#8a93a8"/>` +
+    `<path d="M40 68v8M46 68v8M52 68v8M58 68v8" stroke="#c9d3e6" stroke-width="2"/>`;
+
   function svg(id) {
     const art = ART[id] || ART.fox;
     return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${art}</svg>`;

@@ -54,7 +54,8 @@ Sources: [Math Duel: 2 Player Study Quiz](https://apps.apple.com/us/app/math-due
 - [x] Works offline as an installable web app (PWA), screen stays awake during a match
 - [ ] Optional handicap for siblings of different ages (separate level per player)
 - [ ] Adaptive level that adjusts to the players during the match
-- [ ] Solo mode against a friendly computer player
+- [x] Solo mode against a friendly robot with three speeds (Chill, Steady, Speedy)
+- [x] Questions read aloud in English or Arabic, with tap to hear again
 - [ ] Practice mode with no timer, focused on one times table
 - [ ] Parent corner: progress over time, weakest facts, daily goal
 - [ ] Tournament for 3 to 8 children with a bracket
