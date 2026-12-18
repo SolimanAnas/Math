@@ -7,6 +7,7 @@ or the higher score when time runs out, wins.
 ## Features
 
 - Split screen with the top half facing the other player, true multi-touch
+- Two-step setup for match rules and players, or Quick play with the current settings
 - One shared setup: level (Easy, Medium, Hard, Expert) and operations (+ − × ÷)
 - Both players get the same question; the first right answer wins the point
 - Four answer choices, shuffled differently on each side; a wrong answer locks that player out until the next question

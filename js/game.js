@@ -200,7 +200,8 @@
         <input id="name${i}" data-p="${i}" maxlength="12" autocomplete="off" value="${esc(
           p.name,
         )}" placeholder="${esc(t(i ? "p2" : "p1"))}"></label>
-      <div class="lbl">${esc(t("avatar"))}</div><div class="avatars">${avatars}</div>
+      <div class="lbl" id="avatarsLabel${i}">${esc(t("avatar"))}</div>
+      <div class="avatars" role="group" aria-labelledby="avatarsLabel${i}">${avatars}</div>
     </article>`;
   }
 
@@ -218,9 +219,10 @@
         )}"><span class="sym">${Q.SYMBOL[o]}</span>${esc(t(o))}</button>`,
     ).join("");
     return `<article class="card setup">
-      <h2>${esc(t("setup"))} <small>${esc(t("setupHint"))}</small></h2>
-      <div class="lbl">${esc(t("level"))}</div><div class="levels">${levels}</div>
-      <div class="lbl">${esc(t("ops"))}</div><div class="ops">${ops}</div>
+      <div class="lbl" id="levelLabel">${esc(t("level"))}</div>
+      <div class="levels" role="group" aria-labelledby="levelLabel">${levels}</div>
+      <div class="lbl" id="opsLabel">${esc(t("ops"))}</div>
+      <div class="ops" role="group" aria-labelledby="opsLabel">${ops}</div>
     </article>`;
   }
 
@@ -241,8 +243,47 @@
     $("#pauseBtn").setAttribute("aria-label", t("pause"));
   }
 
+  function showStep(players, focus = true) {
+    $("#menu").dataset.step = players ? "players" : "rules";
+    $("#rulesStep").hidden = players;
+    $("#playersStep").hidden = !players;
+    $("#backBtn").hidden = !players;
+    $("#quickBtn").hidden = players;
+    $("#nextBtn").hidden = players;
+    $("#playBtn").hidden = !players;
+    for (const [id, active] of [
+      ["progressRules", !players],
+      ["progressPlayers", players],
+    ]) {
+      if (active) $("#" + id).setAttribute("aria-current", "step");
+      else $("#" + id).removeAttribute("aria-current");
+    }
+    $("#opsNotice").textContent = "";
+    if (focus) $(players ? "#playersTitle" : "#rulesTitle").focus();
+  }
+
   function renderMenu() {
     applyLang();
+    $("#segLang").setAttribute("aria-label", t("language"));
+    $("#wizardProgress").setAttribute("aria-label", t("setup"));
+    $("#progressRules b").textContent = num(1);
+    $("#progressPlayers b").textContent = num(2);
+    for (const [id, key] of [
+      ["Digits", "digits"],
+      ["Time", "time"],
+      ["Powers", "powers"],
+      ["Sound", "sound"],
+    ]) {
+      const control = $("#seg" + id);
+      control.setAttribute("role", "group");
+      control.setAttribute("aria-label", t(key));
+    }
+    $("#matchSummary").textContent = [
+      t(settings.level),
+      settings.ops.map((op) => t(op)).join(" + "),
+      clock(settings.duration),
+    ].join(" · ");
+    $("#opsNotice").textContent = "";
     seg(
       $("#segLang"),
       "lang",
@@ -320,6 +361,7 @@
       case "op":
         if (settings.ops.includes(v)) {
           if (settings.ops.length === 1) {
+            $("#opsNotice").textContent = t("opsRequired");
             b.classList.remove("nope");
             void b.offsetWidth;
             b.classList.add("nope");
@@ -764,8 +806,12 @@
     }
     G.wake = null;
     renderMenu();
+    showStep(false);
   }
 
+  $("#nextBtn").addEventListener("click", () => showStep(true));
+  $("#backBtn").addEventListener("click", () => showStep(false));
+  $("#quickBtn").addEventListener("click", showGame);
   $("#playBtn").addEventListener("click", showGame);
   $("#pauseBtn").addEventListener("click", pause);
   $("#resumeBtn").addEventListener("click", resume);

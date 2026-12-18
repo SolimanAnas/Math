@@ -2,15 +2,8 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Number Clash</title>
-    <meta
-      name="claude:search"
-      content="A two-player math duel game for kids played on one phone laid flat between them. Each player picks a character, a level and operations, then races to answer addition, subtraction, multiplication and division questions to push a star into the other player's gate. Bright red and blue halves, tug-of-war style, with power-ups, English and Arabic, and Arabic-Indic digits."
-    />
     <meta name="theme-color" content="#ffd23f" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
@@ -24,41 +17,65 @@
   </head>
   <body>
     <main id="menu">
+      <div class="lobby-top">
+        <p class="eyebrow" data-t="lobbyTag"></p>
+        <div class="seg" id="segLang" role="group"></div>
+      </div>
       <header class="hero">
-        <div class="arena" id="heroArena" aria-hidden="true"></div>
         <h1 data-t="title">Number Clash</h1>
         <p class="tagline" data-t="tagline"></p>
+        <div class="arena" id="heroArena" aria-hidden="true"></div>
       </header>
 
-      <section class="prefs" aria-label="Settings">
-        <div class="pref">
-          <span data-t="language">Language</span>
-          <div class="seg" id="segLang"></div>
-        </div>
-        <div class="pref">
-          <span data-t="digits">Numbers</span>
-          <div class="seg" id="segDigits"></div>
-        </div>
-        <div class="pref">
-          <span data-t="time">Match time</span>
-          <div class="seg" id="segTime"></div>
-        </div>
-        <div class="pref">
-          <span data-t="powers">Power-ups</span>
-          <div class="seg" id="segPowers"></div>
-        </div>
-        <div class="pref">
-          <span data-t="sound">Sound</span>
-          <div class="seg" id="segSound"></div>
-        </div>
+      <ol class="wizard-progress" id="wizardProgress">
+        <li id="progressRules" aria-current="step">
+          <b aria-hidden="true">1</b><span data-t="rulesStep"></span>
+        </li>
+        <li id="progressPlayers"><b aria-hidden="true">2</b><span data-t="playersStep"></span></li>
+      </ol>
+      <section id="rulesStep" aria-labelledby="rulesTitle">
+        <h2 class="wizard-title" id="rulesTitle" data-t="rulesTitle" tabindex="-1"></h2>
+        <p class="wizard-copy" data-t="rulesHint"></p>
+        <div id="setup"></div>
+        <p class="wizard-notice" id="opsNotice" role="status"></p>
+        <details class="wizard-details">
+          <summary id="optionsLabel" data-t="options"></summary>
+          <section class="prefs" aria-labelledby="optionsLabel">
+            <div class="pref">
+              <span data-t="digits">Numbers</span>
+              <div class="seg" id="segDigits"></div>
+            </div>
+            <div class="pref">
+              <span data-t="time">Match time</span>
+              <div class="seg" id="segTime"></div>
+            </div>
+            <div class="pref">
+              <span data-t="powers">Power-ups</span>
+              <div class="seg" id="segPowers"></div>
+            </div>
+            <div class="pref">
+              <span data-t="sound">Sound</span>
+              <div class="seg" id="segSound"></div>
+            </div>
+          </section>
+        </details>
       </section>
 
-      <section class="setup" id="setup"></section>
-      <section class="players" id="players"></section>
-
-      <p class="howto" data-t="howTo"></p>
+      <section id="playersStep" aria-labelledby="playersTitle" hidden>
+        <h2 class="wizard-title" id="playersTitle" data-t="playersTitle" tabindex="-1"></h2>
+        <p class="wizard-copy" data-t="playersHint"></p>
+        <p class="match-summary" id="matchSummary"></p>
+        <div class="players" id="players"></div>
+      </section>
+      <details class="wizard-details how-details">
+        <summary data-t="howLabel"></summary>
+        <p data-t="howTo"></p>
+      </details>
       <div class="playbar">
-        <button class="play" id="playBtn" data-t="play">Play!</button>
+        <button type="button" class="wizard-secondary" id="quickBtn" data-t="quickPlay"></button>
+        <button type="button" class="wizard-secondary" id="backBtn" data-t="back" hidden></button>
+        <button type="button" class="play" id="nextBtn" data-t="continue"></button>
+        <button type="button" class="play" id="playBtn" data-t="startMatch" hidden></button>
       </div>
     </main>
 
