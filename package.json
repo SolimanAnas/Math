@@ -1,0 +1,14 @@
+{
+  "name": "number-clash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A two-player math duel game for kids, played on one phone.",
+  "scripts": {
+    "test": "node tests/questions.test.js && node tests/offline-cache.test.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}

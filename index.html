@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Number Clash</title>
+    <meta
+      name="claude:search"
+      content="A two-player math duel game for kids played on one phone laid flat between them. Each player picks a character, a level and operations, then races to answer addition, subtraction, multiplication and division questions to push a star into the other player's gate. Bright red and blue halves, tug-of-war style, with power-ups, English and Arabic, and Arabic-Indic digits."
+    />
+    <meta name="theme-color" content="#ffd23f" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <main id="menu">
+      <header class="hero">
+        <div class="arena" id="heroArena" aria-hidden="true"></div>
+        <h1 data-t="title">Number Clash</h1>
+        <p class="tagline" data-t="tagline"></p>
+      </header>
+
+      <section class="prefs" aria-label="Settings">
+        <div class="pref">
+          <span data-t="language">Language</span>
+          <div class="seg" id="segLang"></div>
+        </div>
+        <div class="pref">
+          <span data-t="digits">Numbers</span>
+          <div class="seg" id="segDigits"></div>
+        </div>
+        <div class="pref">
+          <span data-t="time">Match time</span>
+          <div class="seg" id="segTime"></div>
+        </div>
+        <div class="pref">
+          <span data-t="powers">Power-ups</span>
+          <div class="seg" id="segPowers"></div>
+        </div>
+        <div class="pref">
+          <span data-t="sound">Sound</span>
+          <div class="seg" id="segSound"></div>
+        </div>
+      </section>
+
+      <section class="setup" id="setup"></section>
+      <section class="players" id="players"></section>
+
+      <p class="howto" data-t="howTo"></p>
+      <div class="playbar">
+        <button class="play" id="playBtn" data-t="play">Play!</button>
+      </div>
+    </main>
+
+    <main id="game" hidden>
+      <div class="rail left" aria-hidden="true">
+        <i class="gate g0"></i><i class="gate g1"></i><b class="star"></b>
+      </div>
+      <div class="rail right" aria-hidden="true">
+        <i class="gate g0"></i><i class="gate g1"></i><b class="star"></b>
+      </div>
+      <section class="half p0" id="half0"></section>
+      <div class="mid">
+        <button class="pauseBtn" id="pauseBtn" aria-label="Pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1.5" />
+            <rect x="14" y="5" width="4" height="14" rx="1.5" />
+          </svg>
+        </button>
+      </div>
+      <section class="half p1" id="half1"></section>
+
+      <div class="overlay" id="pauseLayer" hidden>
+        <div class="sheet">
+          <h2 class="flip" data-t="paused">Paused</h2>
+          <button class="big" id="resumeBtn" data-t="resume">Resume</button>
+          <button class="ghost" id="restartBtn" data-t="restart">Restart</button>
+          <button class="ghost" id="menuBtn" data-t="menu">Menu</button>
+          <h2 data-t="paused">Paused</h2>
+        </div>
+      </div>
+
+      <div class="endbar" id="endBar" hidden>
+        <button class="big" id="rematchBtn" data-t="rematch">Rematch</button>
+        <button class="ghost" id="endMenuBtn" data-t="menu">Menu</button>
+      </div>
+    </main>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/questions.js"></script>
+    <script src="js/avatars.js"></script>
+    <script src="js/game.js"></script>
+  </body>
+</html>

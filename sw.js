@@ -1,0 +1,49 @@
+/* Offline cache for Number Clash. Bump VERSION when files change. */
+const CACHE_PREFIX = "number-clash-v";
+const VERSION = `${CACHE_PREFIX}2`;
+const FILES = [
+  "./",
+  "index.html",
+  "css/style.css",
+  "js/i18n.js",
+  "js/questions.js",
+  "js/avatars.js",
+  "js/game.js",
+  "manifest.webmanifest",
+  "icons/icon.svg",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)));
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith(CACHE_PREFIX) && k !== VERSION)
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  event.respondWith(
+    caches.open(VERSION).then(async (cache) => {
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const res = await fetch(event.request);
+      if (res.ok && new URL(event.request.url).origin === location.origin) {
+        await cache.put(event.request, res.clone()).catch(() => {});
+      }
+      return res;
+    }),
+  );
+});
