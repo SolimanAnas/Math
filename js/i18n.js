@@ -97,6 +97,18 @@
       robotWins: "Beep boop, I win!",
       robotLoses: "Beep! You beat me!",
       robotDraw: "Beep! It's a tie!",
+      voice: "Read questions aloud",
+      voiceOn: "Read aloud",
+      voiceSample: "7 plus 5 equals what?",
+      hear: "Hear the question again",
+      noVoice:
+        "This phone has no voice for this language yet. Add one in the phone's text-to-speech settings.",
+      sayAdd: "plus",
+      saySub: "minus",
+      sayMul: "times",
+      sayDiv: "divided by",
+      sayEq: "equals",
+      sayWhat: "what",
     },
     ar: {
       title: "تحدي الأرقام",
@@ -189,6 +201,18 @@
       robotWins: "بيب بوب، فزت أنا!",
       robotLoses: "بيب! لقد هزمتني!",
       robotDraw: "بيب! تعادلنا!",
+      voice: "قراءة الأسئلة بصوت عالٍ",
+      voiceOn: "قراءة بصوت",
+      voiceSample: "7 زائد 5 يساوي كم؟",
+      hear: "استمع إلى السؤال مرة أخرى",
+      noVoice:
+        "لا يوجد صوت لهذه اللغة على هذا الهاتف بعد. أضف صوتًا من إعدادات تحويل النص إلى كلام في الهاتف.",
+      sayAdd: "زائد",
+      saySub: "ناقص",
+      sayMul: "ضرب",
+      sayDiv: "تقسيم",
+      sayEq: "يساوي",
+      sayWhat: "كم",
     },
   };
 })(window);

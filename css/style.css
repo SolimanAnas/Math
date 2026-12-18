@@ -1242,3 +1242,28 @@ svg {
   border-radius: inherit;
   background: var(--sun);
 }
+
+/* ---------- read aloud ---------- */
+
+.q {
+  position: relative;
+}
+
+.q .spk {
+  display: none;
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 8px;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.q.speak {
+  cursor: pointer;
+}
+
+.q.speak .spk {
+  display: block;
+}

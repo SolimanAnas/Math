@@ -29,6 +29,7 @@
     lang: "en",
     digits: "western",
     sound: true,
+    voice: false,
     duration: 90,
     powers: true,
     seenHelp: false,
@@ -52,6 +53,7 @@
     if (raw.lang === "ar" || raw.lang === "en") s.lang = raw.lang;
     if (raw.digits === "arabic" || raw.digits === "western") s.digits = raw.digits;
     if (typeof raw.sound === "boolean") s.sound = raw.sound;
+    if (typeof raw.voice === "boolean") s.voice = raw.voice;
     if (typeof raw.powers === "boolean") s.powers = raw.powers;
     if (typeof raw.seenHelp === "boolean") s.seenHelp = raw.seenHelp;
     if (raw.mode === "solo" || raw.mode === "duo") s.mode = raw.mode;
@@ -270,6 +272,7 @@
       <button type="button" class="summary" data-act="openSettings">
         <span>${esc(t("time"))}: <b>${clock(settings.duration)}</b></span>
         <span>${esc(t(settings.powers ? "powersOn" : "powersOff"))}</span>
+        ${voiceOn() ? `<span>${esc(t("voiceOn"))}</span>` : ""}
         <span class="chg">${esc(t("change"))}</span>
       </button>`;
   }
@@ -334,6 +337,17 @@
       ],
       settings.sound,
     );
+    seg(
+      $("#segVoice"),
+      "voice",
+      [
+        ["true", t("on")],
+        ["false", t("off")],
+      ],
+      settings.voice,
+    );
+    $("#voicePref").hidden = !synth;
+    voiceNotice();
     $("#setup").innerHTML = setupCard();
     seg(
       $("#segMode"),
@@ -426,6 +440,12 @@
         break;
       case "sound":
         settings.sound = v === "true";
+        break;
+      case "voice":
+        settings.voice = v === "true";
+        // A sample right away shows whether this phone has a voice for the language.
+        if (voiceOn()) speak(t("voiceSample"));
+        else hush();
         break;
       case "avatarStep": {
         // Step through the characters, skipping the one the other player has.
@@ -550,7 +570,7 @@
         <button type="button" class="power" disabled><span class="pi"></span><span class="pl"></span></button>
         <span class="score">0</span>
       </header>
-      <div class="q"><span class="expr" dir="ltr"></span></div>
+      <div class="q"><span class="expr" dir="ltr"></span>${ICONS.speaker}</div>
       <div class="answers">${[0, 1, 2, 3]
         .map((k) => `<button type="button" class="ans" data-k="${k}"></button>`)
         .join("")}</div>
@@ -561,6 +581,8 @@
   }
 
   const ICONS = {
+    speaker:
+      '<svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     freeze:
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     boost:
@@ -583,6 +605,7 @@
         pi: half.querySelector(".pi"),
         pl: half.querySelector(".pl"),
         score: half.querySelector(".score"),
+        qbox: half.querySelector(".q"),
         expr: half.querySelector(".expr"),
         answers: [...half.querySelectorAll(".ans")],
         bubble: half.querySelector(".bubble"),
@@ -605,6 +628,16 @@
           }
         }),
       );
+      // Tapping the question reads it again.
+      const again = (e) => {
+        if (!ui.qbox.classList.contains("speak") || G.state !== "play") return;
+        e.preventDefault();
+        speakQuestion();
+      };
+      ui.qbox.addEventListener("pointerdown", again);
+      ui.qbox.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") again(e);
+      });
       ui.power.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         usePower(i);
@@ -647,6 +680,17 @@
       ui.ava.innerHTML = AV.svg(robot ? "robot" : p.avatar);
       ui.think.hidden = !robot;
       ui.answers.forEach((b) => (b.tabIndex = robot ? -1 : 0));
+      const speak = voiceOn() && !robot;
+      ui.qbox.classList.toggle("speak", speak);
+      if (speak) {
+        ui.qbox.setAttribute("role", "button");
+        ui.qbox.tabIndex = 0;
+        ui.qbox.setAttribute("aria-label", t("hear"));
+      } else {
+        ui.qbox.removeAttribute("role");
+        ui.qbox.removeAttribute("tabindex");
+        ui.qbox.removeAttribute("aria-label");
+      }
       ui.name.textContent = playerName(i);
       ui.result.hidden = true;
       ui.toast.hidden = true;
@@ -729,6 +773,118 @@
       });
     });
     if (solo()) scheduleRobot();
+    speakQuestion();
+  }
+
+  // ---------- read aloud ----------
+
+  const synth =
+    "speechSynthesis" in window && "SpeechSynthesisUtterance" in window
+      ? window.speechSynthesis
+      : null;
+
+  function voiceOn() {
+    return !!synth && settings.voice;
+  }
+
+  // "7 + ? = 12" becomes "7 plus what equals 12?" (or the Arabic words).
+  function questionWords(q) {
+    const words = {
+      "+": t("sayAdd"),
+      "−": t("saySub"),
+      "×": t("sayMul"),
+      "÷": t("sayDiv"),
+      "=": t("sayEq"),
+      "?": t("sayWhat"),
+    };
+    const text = q.tokens
+      .map((tok) => (typeof tok === "number" ? String(tok) : words[tok] || tok))
+      .join(" ");
+    return text + (settings.lang === "ar" ? "؟" : "?");
+  }
+
+  // Phones and browsers ship many voices; pick the most natural-sounding one for the
+  // language, and stay away from the old robotic and novelty voices.
+  const NATURAL = /natural|neural|enhanced|premium|online|wavenet|siri/i;
+  const GOOD_ENGINE = /google|samsung|microsoft|apple/i;
+  const ROBOTIC =
+    /espeak|compact|eloquence|pico|robot|zarvox|trinoids|whisper|wobble|bells|boing|bubbles|cellos|organ|jester|superstar|bad news|good news|bahh|albert|fred|junior|ralph/i;
+  const PREFERRED = { en: ["en-us", "en-gb", "en-au"], ar: ["ar-sa", "ar-ae", "ar-eg", "ar-xa"] };
+  const voiceCache = {};
+
+  function voiceScore(v, lang) {
+    const code = v.lang.toLowerCase().replace("_", "-");
+    if (!code.startsWith(lang)) return -Infinity;
+    let score = 0;
+    const rank = PREFERRED[lang].indexOf(code);
+    if (rank >= 0) score += 3 - rank;
+    if (NATURAL.test(v.name)) score += 6;
+    if (GOOD_ENGINE.test(v.name)) score += 3;
+    if (!v.localService) score += 1;
+    if (ROBOTIC.test(v.name)) score -= 20;
+    return score;
+  }
+
+  function bestVoice(lang) {
+    if (lang in voiceCache) return voiceCache[lang];
+    const voices = synth ? synth.getVoices() : [];
+    if (!voices.length) return null; // not loaded yet; try again next time
+    let best = null;
+    let top = -Infinity;
+    voices.forEach((v) => {
+      const sc = voiceScore(v, lang);
+      if (sc > top) {
+        top = sc;
+        best = v;
+      }
+    });
+    voiceCache[lang] = best;
+    return best;
+  }
+
+  if (synth && synth.addEventListener) {
+    synth.addEventListener("voiceschanged", () => {
+      delete voiceCache.en;
+      delete voiceCache.ar;
+      if (!$("#settingsLayer").hidden) voiceNotice();
+    });
+  }
+
+  function speechLang() {
+    return settings.lang === "ar" ? "ar" : "en";
+  }
+
+  // Tell the parent when the phone has no voice for the chosen language.
+  function voiceNotice() {
+    const note = $("#voiceNotice");
+    if (!note) return;
+    const missing = voiceOn() && synth.getVoices().length > 0 && !bestVoice(speechLang());
+    note.textContent = missing ? t("noVoice") : "";
+    note.hidden = !missing;
+  }
+
+  function speak(text) {
+    if (!synth) return;
+    synth.cancel();
+    const lang = speechLang();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "ar" ? "ar-SA" : "en-US";
+    const voice = bestVoice(lang);
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang;
+    }
+    u.rate = 0.95;
+    u.pitch = 1;
+    synth.speak(u);
+  }
+
+  function speakQuestion() {
+    if (voiceOn() && G.q && !G.nextAt) speak(questionWords(G.q));
+  }
+
+  function hush() {
+    if (synth) synth.cancel();
   }
 
   // ---------- robot ----------
@@ -741,6 +897,7 @@
     if (G.rope >= 4) secs *= 1.3;
     else if (G.rope <= -4) secs *= 0.9;
     secs *= 0.75 + Math.random() * 0.5;
+    if (voiceOn()) secs += 1.2; // give the child time to hear the question
     G.robotFrom = G.qStart;
     G.robotAt = G.qStart + secs * 1000;
   }
@@ -943,6 +1100,7 @@
     }
     G.state = "paused";
     G.pausedAt = performance.now();
+    hush();
     disarm();
     setPauseLayer(true);
     $("#resumeBtn").focus({ preventScroll: true });
@@ -970,11 +1128,13 @@
     });
     G.last = performance.now();
     G.state = "play";
+    speakQuestion();
   }
 
   function finish() {
     if (G.state === "over") return;
     G.state = "over";
+    hush();
     clearTimers();
     const [a, b] = G.p;
     let winner = -1;
@@ -1067,6 +1227,7 @@
 
   function showMenu() {
     G.state = "idle";
+    hush();
     disarm();
     setPauseLayer(false);
     clearTimers();
