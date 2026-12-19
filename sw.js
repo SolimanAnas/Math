@@ -17,7 +17,14 @@ const FILES = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(
+    caches.open(VERSION).then((cache) => {
+      const fresh = FILES.map(
+        (file) => new Request(new URL(file, self.registration.scope), { cache: "reload" }),
+      );
+      return cache.addAll(fresh);
+    }),
+  );
   self.skipWaiting();
 });
 
