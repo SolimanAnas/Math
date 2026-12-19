@@ -1,6 +1,6 @@
 /* Offline cache for Number Clash. Bump VERSION when files change. */
 const CACHE_PREFIX = "number-clash-v";
-const VERSION = `${CACHE_PREFIX}9`;
+const VERSION = `${CACHE_PREFIX}10`;
 const FILES = [
   "./",
   "index.html",
@@ -13,6 +13,7 @@ const FILES = [
   "js/game.js",
   "manifest.webmanifest",
   "icons/icon.svg",
+  "icons/icon-maskable.svg",
 ];
 
 self.addEventListener("install", (event) => {
