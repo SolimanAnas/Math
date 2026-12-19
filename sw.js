@@ -1,6 +1,6 @@
 /* Offline cache for Number Clash. Bump VERSION when files change. */
 const CACHE_PREFIX = "number-clash-v";
-const VERSION = `${CACHE_PREFIX}9`;
+const VERSION = `${CACHE_PREFIX}11`;
 const FILES = [
   "./",
   "index.html",
@@ -13,10 +13,23 @@ const FILES = [
   "js/game.js",
   "manifest.webmanifest",
   "icons/icon.svg",
+  "icons/icon-maskable.svg",
+  "icons/favicon-32.png",
+  "icons/apple-touch-icon.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/icon-maskable-512.png",
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(
+    caches.open(VERSION).then((cache) => {
+      const fresh = FILES.map(
+        (file) => new Request(new URL(file, self.registration.scope), { cache: "reload" }),
+      );
+      return cache.addAll(fresh);
+    }),
+  );
   self.skipWaiting();
 });
 

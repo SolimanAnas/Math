@@ -49,6 +49,15 @@ manifest.webmanifest  install settings
 tests/                Node tests for the question generator and offline cache
 ```
 
+## App icons
+
+The checked-in SVGs in `icons/` are the approved Number Clash art. The ordinary
+launcher PNGs (192 and 512), 32 px favicon, opaque 180 px Apple touch icon, and
+opaque 512 px maskable launcher icon are rendered from those same files. Use
+`icon.svg` for the ordinary launcher and favicon, and `icon-maskable.svg` for
+the Apple touch and adaptive launcher icons. After changing the assets, bump
+the offline cache version in `sw.js` so existing installs pick up the new files.
+
 ## Checks
 
 ```bash
