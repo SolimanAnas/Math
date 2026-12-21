@@ -65,3 +65,8 @@ npm install
 npm test
 npm run format:check
 ```
+
+For a layout check, try `448 + 535 = ?` on a narrow phone and rotate it.
+Both players should see the full yellow box inside the white card. With
+read-aloud enabled, check that the speaker stays clear of the equation in
+English and Arabic. Shorter questions should return to full size.
