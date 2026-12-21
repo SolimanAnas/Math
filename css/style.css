@@ -598,6 +598,9 @@ svg {
 }
 
 .q {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 4px 14px;
   text-align: center;
   border-radius: 20px;
@@ -611,7 +614,9 @@ svg {
 }
 
 .expr {
-  display: inline-flex;
+  display: flex;
+  flex: none;
+  width: max-content;
   align-items: center;
   gap: 0.3em;
 }
@@ -1151,8 +1156,6 @@ svg {
     grid-column: 1 / -1;
   }
   .half .q {
-    display: grid;
-    place-items: center;
     padding: 3px 7px;
     font-size: clamp(22px, 3.6vw, 34px);
   }
@@ -1265,7 +1268,8 @@ svg {
   pointer-events: none;
 }
 
-.q.speak {
+.half .q.speak {
+  padding-inline-end: 30px;
   cursor: pointer;
 }
 

@@ -863,6 +863,20 @@
         bubble: half.querySelector(".bubble"),
         result: half.querySelector(".result"),
       };
+      // Scale only the equation so the answer buttons stay put between questions.
+      // Observe both sizes to handle rotation, new tokens and late font loads.
+      let available = 0;
+      let natural = 0;
+      const fit = new ResizeObserver((entries) => {
+        for (const { target, contentRect } of entries) {
+          if (target === ui.qbox) available = contentRect.width;
+          else natural = contentRect.width;
+        }
+        ui.expr.style.transform = natural > available ? `scale(${available / natural})` : "";
+      });
+      fit.observe(ui.qbox);
+      fit.observe(ui.expr);
+
       // pointerdown lets both players tap at the same moment (multi-touch).
       ui.answers.forEach((btn) =>
         btn.addEventListener("pointerdown", (e) => {
