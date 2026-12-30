@@ -5,6 +5,25 @@
 (function (root) {
   "use strict";
 
+  // Which wording a counted noun takes. English: 1 or other. Arabic: 1, 2, 3-10, 11+,
+  // repeating every 100 (so 103-110 are like 3-10 and 111-199 like 11+).
+  function pluralForm(lang, n) {
+    const x = Math.abs(Math.trunc(Number(n)) || 0);
+    if (lang !== "ar") return x === 1 ? "one" : "other";
+    if (x === 1) return "one";
+    if (x === 2) return "two";
+    const m = x % 100;
+    return m >= 3 && m <= 10 ? "few" : "many";
+  }
+
+  // The string key to use for a count: "key_one", "key_two", "key_few", or plain "key".
+  function pluralKey(strings, lang, key, n) {
+    const k = `${key}_${pluralForm(lang, n)}`;
+    return strings[lang] && k in strings[lang] ? k : key;
+  }
+
+  root.NumberClashPlural = { pluralForm, pluralKey };
+
   root.NumberClashStrings = {
     en: {
       title: "Number Clash",
@@ -94,6 +113,7 @@
       mix: "Mix",
       practiceHint: "{n} questions and no clock. Missed ones come back later.",
       practiceAgain: "It's {n}. We'll try it again soon.",
+      dailyAnswer: "It's {n}.",
       practiceDone: "Practice done!",
       practiceGreat: "Great practice!",
       practiceNext: "Practise these next:",
@@ -108,9 +128,11 @@
       av_dragon: "Dragon",
       jarTitle: "Star jar",
       jarLabel: "Star jar, {n} stars",
+      jarLabel_one: "Star jar, {n} star",
       dailyShort: "Today: ×{n}",
       dailyDoneShort: "Today ✓",
       nextFriend: "{n} more stars to unlock {who}",
+      nextFriend_one: "{n} more star to unlock {who}",
       allFriends: "You've unlocked every friend!",
       dailyTitle: "Daily challenge",
       dailyHint: "The ×{t} table: {n} questions, no clock. Get {k} right to win {s} stars.",
@@ -238,6 +260,7 @@
       mix: "مختلط",
       practiceHint: "{n} سؤالًا بلا وقت. الأسئلة الخاطئة تعود لاحقًا.",
       practiceAgain: "الجواب {n}. سنعيده بعد قليل.",
+      dailyAnswer: "الجواب {n}.",
       practiceDone: "انتهى التدريب!",
       practiceGreat: "تدريب رائع!",
       practiceNext: "تدرّب على هذه لاحقًا:",
@@ -252,15 +275,23 @@
       av_dragon: "تنين",
       jarTitle: "جرّة النجوم",
       jarLabel: "جرّة النجوم، {n} نجمة",
+      jarLabel_one: "جرّة النجوم، نجمة واحدة",
+      jarLabel_two: "جرّة النجوم، نجمتان",
+      jarLabel_few: "جرّة النجوم، {n} نجوم",
       dailyShort: "تحدي اليوم: ×{n}",
       dailyDoneShort: "تحدي اليوم ✓",
       nextFriend: "{n} نجمة أخرى لفتح {who}",
+      nextFriend_one: "نجمة واحدة أخرى لفتح {who}",
+      nextFriend_two: "نجمتان أخريان لفتح {who}",
+      nextFriend_few: "{n} نجوم أخرى لفتح {who}",
       allFriends: "فتحت كل الأصدقاء!",
       dailyTitle: "تحدي اليوم",
       dailyHint: "جدول ×{t}: {n} أسئلة بلا وقت. أجب {k} إجابات صحيحة لتربح {s} نجوم.",
       dailyDone: "أنهيت تحدي اليوم! تحدٍّ جديد غدًا.",
       dailyGo: "العب تحدي اليوم",
-      streak: "{n} أيام متتالية",
+      streak: "{n} يومًا متتاليًا",
+      streak_two: "يومان متتاليان",
+      streak_few: "{n} أيام متتالية",
       streakOne: "يوم واحد حتى الآن. عد غدًا!",
       friends: "أصدقاء للفتح",
       howStars:
@@ -295,4 +326,7 @@
       sayWhat: "كم",
     },
   };
-})(window);
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { strings: root.NumberClashStrings, pluralForm, pluralKey };
+  }
+})(typeof window !== "undefined" ? window : globalThis);

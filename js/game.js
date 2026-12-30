@@ -7,6 +7,7 @@
   const AV = window.NumberClashAvatars;
   const PR = window.NumberClashPractice;
   const RW = window.NumberClashRewards;
+  const PL = window.NumberClashPlural;
 
   const STORE_KEY = "numberClash.settings.v1";
   const PRACTICE_KEY = "numberClash.practice.v1";
@@ -139,7 +140,10 @@
   const playerName = (i) =>
     solo() && i === 0
       ? t("robot")
-      : settings.players[i].name.trim() || t(settings.mode !== "duo" ? "you" : i ? "p2" : "p1");
+      : settings.players[i].name.trim() ||
+        t(settings.mode !== "duo" || daily() ? "you" : i ? "p2" : "p1");
+  // A counted noun in the right form for n (see NumberClashPlural in i18n.js).
+  const tn = (k, n) => t(PL.pluralKey(STR, settings.lang, k, n));
   // Which player has a head start in this match (-1 for none). Solo mode has the
   // robot's speed instead.
   const headFor = () => (settings.mode === "duo" && !daily() ? settings.head.player : -1);
@@ -496,7 +500,7 @@
       <span class="daily${done ? " done" : ""}">${esc(
         done ? t("dailyDoneShort") : fill(t("dailyShort"), { n: RW.dailyTable(key) }),
       )}</span>`;
-    $("#jarBtn").setAttribute("aria-label", fill(t("jarLabel"), { n: r.stars }));
+    $("#jarBtn").setAttribute("aria-label", fill(tn("jarLabel", r.stars), { n: r.stars }));
     if (openSheet && openSheet.id === "rewardsLayer") renderRewards();
   }
 
@@ -521,7 +525,7 @@
     $("#rewardsBody").innerHTML = `<div class="jarbig">${STAR_ICON}<b>${num(r.stars)}</b></div>
       <div class="nextup">
         <div class="bar"><i style="width:${pct}%"></i></div>
-        <p>${esc(next ? fill(t("nextFriend").replace("{who}", t("av_" + next.id)), { n: next.stars - r.stars }) : t("allFriends"))}</p>
+        <p>${esc(next ? fill(tn("nextFriend", next.stars - r.stars).replace("{who}", t("av_" + next.id)), { n: next.stars - r.stars }) : t("allFriends"))}</p>
       </div>
       <section class="dailycard${done ? " done" : ""}">
         <h3>${esc(t("dailyTitle"))}</h3>
@@ -535,7 +539,7 @@
                 s: RW.DAILY.stars,
               }),
         )}</p>
-        ${streak ? `<p class="streak">${esc(fill(t(streak === 1 ? "streakOne" : "streak"), { n: streak }))}</p>` : ""}
+        ${streak ? `<p class="streak">${esc(fill(streak === 1 ? t("streakOne") : tn("streak", streak), { n: streak }))}</p>` : ""}
         ${done ? "" : `<button type="button" class="big go" data-act="daily">${esc(t("dailyGo"))}</button>`}
       </section>
       <h3 class="lbl">${esc(t("friends"))}</h3>
@@ -699,9 +703,17 @@
         p.avatar = list[k];
         break;
       }
-      case "mode":
+      case "mode": {
         settings.mode = v;
+        const [a, b] = settings.players;
+        if (v === "duo" && a.avatar === b.avatar) {
+          // Keep the character the solo player chose and move player 1 to another open one.
+          const stars = loadRewards().stars;
+          const other = AV.list.find((id) => id !== b.avatar && RW.isOpen(id, stars));
+          if (other) a.avatar = other;
+        }
         break;
+      }
       case "robot":
         settings.robot = v;
         break;
@@ -885,13 +897,13 @@
           answer(i, Number(btn.dataset.k));
         }),
       );
+      // A click with no pointer (keyboard, screen reader) has detail 0. Real taps
+      // already counted on pointerdown and have detail 1 or more.
       ui.answers.forEach((btn) =>
-        btn.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            if (solo() && i === 0) return;
-            answer(i, Number(btn.dataset.k));
-          }
+        btn.addEventListener("click", (e) => {
+          if (e.detail !== 0) return;
+          if (solo() && i === 0) return;
+          answer(i, Number(btn.dataset.k));
         }),
       );
       // Tapping the question reads it again.
@@ -907,6 +919,9 @@
       ui.power.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         usePower(i);
+      });
+      ui.power.addEventListener("click", (e) => {
+        if (e.detail === 0) usePower(i);
       });
       return ui;
     });
@@ -1252,8 +1267,7 @@
 
   function loadPractice() {
     try {
-      const raw = JSON.parse(localStorage.getItem(PRACTICE_KEY) || "{}");
-      return raw && typeof raw === "object" ? raw : {};
+      return PR.parseStats(localStorage.getItem(PRACTICE_KEY));
     } catch (e) {
       return {};
     }
@@ -1303,7 +1317,7 @@
       if (!G.pr.missed.includes(key)) G.pr.missed.push(key);
       btn.classList.add("bad");
       showRight(i);
-      toast(i, fill(t("practiceAgain"), { n: G.q.answer }), "wait");
+      toast(i, fill(t(dailyKey ? "dailyAnswer" : "practiceAgain"), { n: G.q.answer }), "wait");
       sfx("bad");
       G.nextAt = now + PRACTICE_WRONG_MS;
     }
@@ -1601,9 +1615,20 @@
 
   async function keepAwake() {
     try {
-      if ("wakeLock" in navigator) G.wake = await navigator.wakeLock.request("screen");
+      if (!("wakeLock" in navigator)) return;
+      const lock = await navigator.wakeLock.request("screen");
+      // Left for the menu while we waited, or another request won: let this one go.
+      if (G.state === "idle" || G.wake) {
+        lock.release().catch(() => {});
+        return;
+      }
+      // The browser drops the lock when the page is hidden; forget it so it can be asked again.
+      lock.addEventListener("release", () => {
+        if (G.wake === lock) G.wake = null;
+      });
+      G.wake = lock;
     } catch {
-      G.wake = null;
+      /* no wake lock; the screen may dim */
     }
   }
 
@@ -1706,7 +1731,7 @@
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
-    else if (G.state === "paused" && !G.wake) keepAwake();
+    else if (G.state !== "idle" && !G.wake) keepAwake();
   });
   document.addEventListener("contextmenu", (e) => {
     if (document.body.classList.contains("playing")) e.preventDefault();

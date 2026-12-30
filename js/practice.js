@@ -13,6 +13,19 @@
 
   const factKey = (a, b) => `${a}x${b}`;
 
+  // Only an object can persist named fact keys through JSON serialization.
+  function parseStats(value) {
+    try {
+      const raw = JSON.parse(value || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
+  // Stored stats can be damaged: a bad entry or field counts as zero.
+  const count = (s, k) => (s && typeof s === "object" && Number.isFinite(s[k]) ? s[k] : 0);
+
   // All facts for one table (e.g. 7 × 1 … 7 × 10), or tables 2 to 10 mixed.
   function allFacts(table) {
     const tables = table === "mix" ? TABLES.slice(0, 9) : [table];
@@ -27,8 +40,11 @@
   // answers count a lot, and each right answer pays some of that back.
   function weight(stats, a, b) {
     const s = stats[factKey(...orderForKey(a, b))];
-    if (!s) return 2;
-    return Math.max(0.5, 1 + s.wrong * 3 + s.slow * 1.5 - s.right * 0.5);
+    if (s === undefined) return 2;
+    return Math.max(
+      0.5,
+      1 + count(s, "wrong") * 3 + count(s, "slow") * 1.5 - count(s, "right") * 0.5,
+    );
   }
 
   function pickWeighted(items, weights, rand) {
@@ -61,7 +77,13 @@
   // Updates the stats after an answer and says whether to ask the fact again soon.
   function record(stats, a, b, right, ms) {
     const key = factKey(...orderForKey(a, b));
-    const s = stats[key] || (stats[key] = { right: 0, wrong: 0, slow: 0 });
+    const old = stats[key];
+    const s = (stats[key] = {
+      ...(old && typeof old === "object" ? old : null),
+      right: count(old, "right"),
+      wrong: count(old, "wrong"),
+      slow: count(old, "slow"),
+    });
     const slow = right && ms > SLOW_MS;
     if (right) s.right++;
     else s.wrong++;
@@ -76,14 +98,27 @@
 
   // The facts that most need work, hardest first, e.g. [[7, 8], [6, 9]].
   function toWork(stats, limit) {
-    return Object.entries(stats)
-      .filter(([, s]) => s.wrong + s.slow > s.right)
-      .sort((x, y) => y[1].wrong * 3 + y[1].slow - (x[1].wrong * 3 + x[1].slow))
+    const need = (s) => count(s, "wrong") * 3 + count(s, "slow");
+    return Object.entries(stats || {})
+      .filter(([, s]) => count(s, "wrong") + count(s, "slow") > count(s, "right"))
+      .sort((x, y) => need(y[1]) - need(x[1]))
       .slice(0, limit || 4)
       .map(([k]) => k.split("x").map(Number));
   }
 
-  const api = { TABLES, ROUND, SLOW_MS, allFacts, makeRound, record, toWork, factKey, orderForKey };
+  const api = {
+    TABLES,
+    ROUND,
+    SLOW_MS,
+    parseStats,
+    allFacts,
+    makeRound,
+    weight,
+    record,
+    toWork,
+    factKey,
+    orderForKey,
+  };
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;

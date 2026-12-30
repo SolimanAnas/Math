@@ -376,16 +376,16 @@ svg {
   min-height: 64px;
   border: 0;
   border-radius: 999px;
-  background: var(--green);
+  background: var(--green-d);
   color: #fff;
   font-size: 30px;
   font-weight: 800;
-  box-shadow: 0 7px 0 var(--green-d);
+  box-shadow: 0 7px 0 #125524;
 }
 
 .play:active {
   transform: translateY(4px);
-  box-shadow: 0 3px 0 var(--green-d);
+  box-shadow: 0 3px 0 #125524;
 }
 
 /* settings and help sheets */

@@ -49,6 +49,9 @@ manifest.webmanifest  install settings
 tests/                Node tests for the question generator and offline cache
 ```
 
+Practice progress remains on the device. Invalid or array-shaped saved practice data
+is treated as empty so subsequent answers can be saved normally. Valid records are preserved.
+
 ## App icons
 
 The checked-in SVGs in `icons/` are the approved Number Clash art. The ordinary
