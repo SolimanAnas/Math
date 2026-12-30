@@ -39,12 +39,6 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap"
-    />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
@@ -122,6 +116,9 @@
           <div class="seg" id="segVoice"></div>
         </div>
         <p class="notice" id="voiceNotice" role="status" hidden></p>
+        <button type="button" class="ghost" data-act="privacy" data-t="privacy">
+          Privacy policy
+        </button>
         <button type="button" class="big" data-close data-t="done">Done</button>
       </div>
     </div>
@@ -130,6 +127,14 @@
       <div class="sheet rewards" role="dialog" aria-modal="true" aria-labelledby="rewardsTitle">
         <h2 id="rewardsTitle" data-t="jarTitle">Star jar</h2>
         <div id="rewardsBody"></div>
+        <button type="button" class="big" data-close data-t="done">Done</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="privacyLayer" hidden>
+      <div class="sheet privacy" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+        <h2 id="privacyTitle" data-t="privacy">Privacy policy</h2>
+        <div id="privacyBody" class="policy" tabindex="0"></div>
         <button type="button" class="big" data-close data-t="done">Done</button>
       </div>
     </div>

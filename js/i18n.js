@@ -171,6 +171,36 @@
       sayDiv: "divided by",
       sayEq: "equals",
       sayWhat: "what",
+      privacy: "Privacy policy",
+      privacyDate: "Effective date: 31 December 2026",
+      policy: [
+        [
+          "Who we are",
+          "Number Clash is a math game for two players on one phone, or for one player alone. Questions about this policy: solimananas.dev@gmail.com.",
+        ],
+        [
+          "What is stored on your device",
+          "Player names, settings, practice results and stars are stored only on your device, in the app's local storage. They are not sent anywhere.",
+        ],
+        [
+          "What we do not do",
+          "Number Clash has no accounts, no ads, no analytics, no tracking and no purchases. The developer receives no data from the app.",
+        ],
+        [
+          "Reading questions aloud",
+          "Reading questions aloud is optional and off by default. It uses your device's speech engine. If the only voice available is an online one, the text of the question is processed by that voice's provider.",
+        ],
+        [
+          "The web version",
+          "The web version is hosted on GitHub Pages. GitHub may log visitors' IP addresses.",
+        ],
+        [
+          "Removing your data",
+          "To remove everything the game has stored, clear the app's or the site's data in your device settings, or uninstall the app.",
+        ],
+        ["Children", "Number Clash is suitable for children."],
+        ["Contact", "For any question, write to solimananas.dev@gmail.com."],
+      ],
     },
     ar: {
       title: "تحدي الأرقام",
@@ -324,6 +354,33 @@
       sayDiv: "تقسيم",
       sayEq: "يساوي",
       sayWhat: "كم",
+      privacy: "سياسة الخصوصية",
+      privacyDate: "تاريخ السريان: 31 ديسمبر 2026",
+      policy: [
+        [
+          "من نحن",
+          "تحدي الأرقام (Number Clash) لعبة حساب للاعبين على هاتف واحد، أو للاعب واحد. للأسئلة حول هذه السياسة: solimananas.dev@gmail.com.",
+        ],
+        [
+          "ما الذي يُحفظ على جهازك",
+          "أسماء اللاعبين والإعدادات ونتائج التدريب والنجوم تُحفظ على جهازك فقط، في التخزين المحلي للتطبيق. ولا تُرسل إلى أي جهة.",
+        ],
+        [
+          "ما لا نفعله",
+          "ليس في اللعبة حسابات ولا إعلانات ولا تحليلات ولا تتبّع ولا مشتريات. ولا يستلم المطوّر أي بيانات من التطبيق.",
+        ],
+        [
+          "قراءة الأسئلة بصوت عالٍ",
+          "قراءة الأسئلة بصوت عالٍ اختيارية ومتوقفة افتراضيًا، وتستخدم محرّك النطق في جهازك. وإذا كان الصوت المتاح صوتًا عبر الإنترنت فقط، فإن مزوّد ذلك الصوت يعالج نص السؤال.",
+        ],
+        ["نسخة الويب", "نسخة الويب مستضافة على GitHub Pages، وقد يسجّل GitHub عناوين IP للزوّار."],
+        [
+          "حذف بياناتك",
+          "لحذف كل ما حفظته اللعبة، امسح بيانات التطبيق أو الموقع من إعدادات جهازك، أو احذف التطبيق.",
+        ],
+        ["الأطفال", "تحدي الأرقام مناسبة للأطفال."],
+        ["التواصل", "لأي سؤال، راسلنا على solimananas.dev@gmail.com."],
+      ],
     },
   };
   if (typeof module !== "undefined" && module.exports) {
