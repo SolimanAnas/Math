@@ -75,3 +75,5 @@ For a layout check, try `448 + 535 = ?` on a narrow phone and rotate it.
 Both players should see the full yellow box inside the white card. With
 read-aloud enabled, check that the speaker stays clear of the equation in
 English and Arabic. Shorter questions should return to full size.
+
+Read-aloud uses only on-device voices for the selected language; if none works, the settings explain how to download an offline voice. The game remains playable without speech. Two-player layout swaps the top player's physical side insets to account for its 180° rotation.

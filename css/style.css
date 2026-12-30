@@ -573,6 +573,12 @@ svg {
   padding-bottom: calc(12px + env(safe-area-inset-top));
 }
 
+/* A 180° rotation also reverses the physical cutout sides. */
+#game:not(.solo) .half.p0 {
+  padding-left: calc(34px + env(safe-area-inset-right));
+  padding-right: calc(34px + env(safe-area-inset-left));
+}
+
 .half.p1 {
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
@@ -902,8 +908,8 @@ svg {
 
 .rail {
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  top: calc(8px + env(safe-area-inset-top));
+  bottom: calc(8px + env(safe-area-inset-bottom));
   z-index: 3;
   width: 20px;
   border-radius: 10px;
@@ -1435,12 +1441,8 @@ svg {
 }
 
 #game.practice .half.p1 {
-  padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
-}
-
-/* padding-inline runs start to end, so flip the sides for right-to-left. */
-html[dir="rtl"] #game.practice .half.p1 {
-  padding-inline: max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-left));
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
 }
 
 .result .next {

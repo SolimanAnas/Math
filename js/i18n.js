@@ -164,7 +164,8 @@
       voiceSample: "7 plus 5 equals what?",
       hear: "Hear the question again",
       noVoice:
-        "This phone has no voice for this language yet. Add one in the phone's text-to-speech settings.",
+        "No working offline voice for this language. Download one in your device’s text-to-speech settings.",
+      voiceUnsupported: "Read-aloud is unavailable on this device.",
       sayAdd: "plus",
       saySub: "minus",
       sayMul: "times",
@@ -188,7 +189,7 @@
         ],
         [
           "Reading questions aloud",
-          "Reading questions aloud is optional and off by default. It uses your device's speech engine. If the only voice available is an online one, the text of the question is processed by that voice's provider.",
+          "Reading questions aloud is optional and off by default. It uses only voices installed on your device that work offline. If none is available, the question remains on screen and the app does not send it to an online speech service.",
         ],
         [
           "The web version",
@@ -347,7 +348,8 @@
       voiceSample: "7 زائد 5 يساوي كم؟",
       hear: "استمع إلى السؤال مرة أخرى",
       noVoice:
-        "لا يوجد صوت لهذه اللغة على هذا الهاتف بعد. أضف صوتًا من إعدادات تحويل النص إلى كلام في الهاتف.",
+        "لا يتوفر صوت يعمل دون اتصال لهذه اللغة. نزّل صوتًا من إعدادات تحويل النص إلى كلام في جهازك.",
+      voiceUnsupported: "القراءة الصوتية غير متاحة على هذا الجهاز.",
       sayAdd: "زائد",
       saySub: "ناقص",
       sayMul: "ضرب",
@@ -371,7 +373,7 @@
         ],
         [
           "قراءة الأسئلة بصوت عالٍ",
-          "قراءة الأسئلة بصوت عالٍ اختيارية ومتوقفة افتراضيًا، وتستخدم محرّك النطق في جهازك. وإذا كان الصوت المتاح صوتًا عبر الإنترنت فقط، فإن مزوّد ذلك الصوت يعالج نص السؤال.",
+          "قراءة الأسئلة بصوت عالٍ اختيارية ومتوقفة افتراضيًا، وتستخدم فقط الأصوات المثبّتة على جهازك التي تعمل دون اتصال. إذا لم يتوفر صوت، يبقى السؤال ظاهرًا على الشاشة ولا يرسله التطبيق إلى خدمة نطق عبر الإنترنت.",
         ],
         ["نسخة الويب", "نسخة الويب مستضافة على GitHub Pages، وقد يسجّل GitHub عناوين IP للزوّار."],
         [

@@ -721,8 +721,10 @@
       case "voice":
         settings.voice = v === "true";
         // A sample right away shows whether this phone has a voice for the language.
-        if (voiceOn()) speak(t("voiceSample"));
-        else hush();
+        if (voiceOn()) {
+          resetVoices();
+          speak(t("voiceSample"));
+        } else hush();
         break;
       case "avatarStep": {
         // Step through the characters, skipping the one the other player has.
@@ -1147,16 +1149,14 @@
     return text + (settings.lang === "ar" ? "؟" : "?");
   }
 
-  // Phones and browsers ship many voices. Prefer voices that run on the device (they
-  // work offline), then natural-sounding ones, and keep the old robotic and novelty
-  // voices below any natural online voice.
+  // Only use explicitly on-device voices. Prefer natural-sounding local voices,
+  // but a robotic local voice is better than sending a question to an online engine.
   // <voice-ranking>
   const NATURAL = /natural|neural|enhanced|premium|online|wavenet|siri/i;
   const GOOD_ENGINE = /google|samsung|microsoft|apple/i;
   const ROBOTIC =
     /espeak|compact|eloquence|pico|robot|zarvox|trinoids|whisper|wobble|bells|boing|bubbles|cellos|organ|jester|superstar|bad news|good news|bahh|albert|fred|junior|ralph/i;
   const PREFERRED = { en: ["en-us", "en-gb", "en-au"], ar: ["ar-sa", "ar-ae", "ar-eg", "ar-xa"] };
-  const LOCAL_BONUS = 30;
   const ROBOTIC_PENALTY = 100;
 
   const voiceKey = (v) => v.voiceURI || v.name;
@@ -1165,60 +1165,49 @@
     const code = String(v.lang || "")
       .toLowerCase()
       .replace("_", "-");
-    if (!code.startsWith(lang)) return -Infinity;
+    if (code !== lang && !code.startsWith(lang + "-")) return -Infinity;
     let score = 0;
     const rank = PREFERRED[lang].indexOf(code);
     if (rank >= 0) score += 3 - rank;
     if (NATURAL.test(v.name)) score += 6;
     if (GOOD_ENGINE.test(v.name)) score += 3;
-    if (v.localService) score += LOCAL_BONUS;
     if (ROBOTIC.test(v.name)) score -= ROBOTIC_PENALTY;
     return score;
   }
 
-  // Usable voices for a language, best first. Offline, only on-device voices count;
-  // `failed` holds the keys of voices that already failed to speak.
-  function rankVoices(voices, lang, { online = true, failed = new Set() } = {}) {
+  // Usable local voices, best first. Unknown or online voices are never selected.
+  function rankVoices(voices, lang, { failed = new Set() } = {}) {
     return voices
       .map((v) => ({ v, score: voiceScore(v, lang) }))
       .filter(({ v, score }) => score > -Infinity && !failed.has(voiceKey(v)))
-      .filter(({ v }) => online || v.localService)
+      .filter(({ v }) => v.localService === true)
       .sort((a, b) => b.score - a.score)
       .map(({ v }) => v);
   }
   // </voice-ranking>
 
-  const voiceCache = {};
   const failedVoices = new Set();
-  // Set when speech failed for a language and no other voice is left to try.
   const speechBroken = {};
 
   function bestVoice(lang) {
-    if (lang in voiceCache) return voiceCache[lang];
-    const voices = synth ? synth.getVoices() : [];
-    if (!voices.length) return null; // not loaded yet; try again next time
-    const online = navigator.onLine !== false;
-    voiceCache[lang] = rankVoices(voices, lang, { online, failed: failedVoices })[0] || null;
-    return voiceCache[lang];
+    try {
+      return rankVoices(synth ? synth.getVoices() : [], lang, { failed: failedVoices })[0] || null;
+    } catch {
+      return null;
+    }
   }
 
-  // Voices or connectivity changed: forget old rankings and give failed voices another chance.
-  function resetVoices(forgiveFailures) {
-    delete voiceCache.en;
-    delete voiceCache.ar;
-    if (forgiveFailures) {
-      failedVoices.clear();
-      delete speechBroken.en;
-      delete speechBroken.ar;
-    }
+  // The voice list can arrive asynchronously or change after installing a voice.
+  function resetVoices() {
+    failedVoices.clear();
+    delete speechBroken.en;
+    delete speechBroken.ar;
     voiceNotice();
   }
 
   if (synth && synth.addEventListener) {
-    synth.addEventListener("voiceschanged", () => resetVoices(true));
+    synth.addEventListener("voiceschanged", resetVoices);
   }
-  window.addEventListener("online", () => resetVoices(true));
-  window.addEventListener("offline", () => resetVoices(false));
 
   function speechLang() {
     return settings.lang === "ar" ? "ar" : "en";
@@ -1229,39 +1218,28 @@
     const note = $("#voiceNotice");
     if (!note) return;
     const lang = speechLang();
-    const missing =
-      voiceOn() && synth.getVoices().length > 0 && (!bestVoice(lang) || !!speechBroken[lang]);
-    note.textContent = missing ? t("noVoice") : "";
-    note.hidden = !missing;
+    const missing = settings.voice && (!bestVoice(lang) || !!speechBroken[lang]);
+    note.textContent = !synth ? t("voiceUnsupported") : missing ? t("noVoice") : "";
+    note.hidden = !!synth && !missing;
   }
 
   let speakId = 0;
 
   // If a voice fails, remember it and retry the same text once with the next best one.
   function speak(text, retried = false) {
-    if (!synth) return;
-    synth.cancel();
+    if (!voiceOn()) return;
     const id = ++speakId;
+    synth.cancel();
     const lang = speechLang();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === "ar" ? "ar-SA" : "en-US";
     const voice = bestVoice(lang);
-    if (voice) {
-      u.voice = voice;
-      u.lang = voice.lang;
+    if (!voice) {
+      voiceNotice();
+      return; // Never use the browser's unspecified default voice.
     }
-    u.rate = 0.95;
-    u.pitch = 1;
-    u.onstart = () => {
-      if (id === speakId && speechBroken[lang]) {
-        delete speechBroken[lang];
-        voiceNotice();
-      }
-    };
-    u.onerror = (e) => {
-      if (e.error === "canceled" || e.error === "interrupted" || id !== speakId) return;
-      if (voice) failedVoices.add(voiceKey(voice));
-      delete voiceCache[lang];
+
+    const onFailure = (error) => {
+      if (error === "canceled" || error === "interrupted" || id !== speakId || !voiceOn()) return;
+      failedVoices.add(voiceKey(voice));
       if (!retried && bestVoice(lang)) {
         speak(text, true);
         return;
@@ -1269,7 +1247,23 @@
       speechBroken[lang] = true;
       voiceNotice();
     };
-    synth.speak(u);
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.rate = 0.95;
+      u.pitch = 1;
+      u.onstart = () => {
+        if (id === speakId && speechBroken[lang]) {
+          delete speechBroken[lang];
+          voiceNotice();
+        }
+      };
+      u.onerror = (e) => onFailure(e.error);
+      synth.speak(u);
+    } catch {
+      onFailure("synthesis-failed");
+    }
   }
 
   function speakQuestion() {
@@ -1277,6 +1271,7 @@
   }
 
   function hush() {
+    ++speakId; // Ignore late errors from cancelled questions.
     if (synth) synth.cancel();
   }
 
