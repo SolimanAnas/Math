@@ -58,4 +58,16 @@ assert.equal(P.record(partial, 7, 8, true, 100), false);
 assert.deepEqual(partial["7x8"], { right: 1, wrong: 2, slow: 0 });
 assert.deepEqual(P.toWork({ "2x3": null, "7x8": { wrong: 1 }, "4x5": 5 }), [[7, 8]]);
 
+// Invalid root values, especially arrays, must not silently lose new fact records.
+for (const raw of [null, "", "null", "[]", "[{}]", "42", "true", '"bad"', "{broken"]) {
+  const recovered = P.parseStats(raw);
+  assert.deepEqual(recovered, {});
+  P.record(recovered, 7, 8, true, 100);
+  assert.deepEqual(P.parseStats(JSON.stringify(recovered)), {
+    "7x8": { right: 1, wrong: 0, slow: 0 },
+  });
+}
+const saved = { "7x8": { right: 4, wrong: 2, slow: 1 } };
+assert.deepEqual(P.parseStats(JSON.stringify(saved)), saved);
+
 console.log("practice: rounds, questions and weak-fact weighting passed");

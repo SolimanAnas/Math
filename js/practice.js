@@ -13,6 +13,16 @@
 
   const factKey = (a, b) => `${a}x${b}`;
 
+  // Only an object can persist named fact keys through JSON serialization.
+  function parseStats(value) {
+    try {
+      const raw = JSON.parse(value || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch {
+      return {};
+    }
+  }
+
   // Stored stats can be damaged: a bad entry or field counts as zero.
   const count = (s, k) => (s && typeof s === "object" && Number.isFinite(s[k]) ? s[k] : 0);
 
@@ -100,6 +110,7 @@
     TABLES,
     ROUND,
     SLOW_MS,
+    parseStats,
     allFacts,
     makeRound,
     weight,

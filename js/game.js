@@ -1267,8 +1267,7 @@
 
   function loadPractice() {
     try {
-      const raw = JSON.parse(localStorage.getItem(PRACTICE_KEY) || "{}");
-      return raw && typeof raw === "object" ? raw : {};
+      return PR.parseStats(localStorage.getItem(PRACTICE_KEY));
     } catch (e) {
       return {};
     }
