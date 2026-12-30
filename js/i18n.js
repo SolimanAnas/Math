@@ -164,13 +164,44 @@
       voiceSample: "7 plus 5 equals what?",
       hear: "Hear the question again",
       noVoice:
-        "This phone has no voice for this language yet. Add one in the phone's text-to-speech settings.",
+        "No working offline voice for this language. Download one in your device’s text-to-speech settings.",
+      voiceUnsupported: "Read-aloud is unavailable on this device.",
       sayAdd: "plus",
       saySub: "minus",
       sayMul: "times",
       sayDiv: "divided by",
       sayEq: "equals",
       sayWhat: "what",
+      privacy: "Privacy policy",
+      privacyDate: "Effective date: 31 December 2026",
+      policy: [
+        [
+          "Who we are",
+          "Number Clash is a math game for two players on one phone, or for one player alone. Questions about this policy: solimananas.dev@gmail.com.",
+        ],
+        [
+          "What is stored on your device",
+          "Player names, settings, practice results and stars are stored only on your device, in the app's local storage. They are not sent anywhere.",
+        ],
+        [
+          "What we do not do",
+          "Number Clash has no accounts, no ads, no analytics, no tracking and no purchases. The developer receives no data from the app.",
+        ],
+        [
+          "Reading questions aloud",
+          "Reading questions aloud is optional and off by default. It uses only voices installed on your device that work offline. If none is available, the question remains on screen and the app does not send it to an online speech service.",
+        ],
+        [
+          "The web version",
+          "The web version is hosted on GitHub Pages. GitHub may log visitors' IP addresses.",
+        ],
+        [
+          "Removing your data",
+          "To remove everything the game has stored, clear the app's or the site's data in your device settings, or uninstall the app.",
+        ],
+        ["Children", "Number Clash is suitable for children."],
+        ["Contact", "For any question, write to solimananas.dev@gmail.com."],
+      ],
     },
     ar: {
       title: "تحدي الأرقام",
@@ -317,13 +348,41 @@
       voiceSample: "7 زائد 5 يساوي كم؟",
       hear: "استمع إلى السؤال مرة أخرى",
       noVoice:
-        "لا يوجد صوت لهذه اللغة على هذا الهاتف بعد. أضف صوتًا من إعدادات تحويل النص إلى كلام في الهاتف.",
+        "لا يتوفر صوت يعمل دون اتصال لهذه اللغة. نزّل صوتًا من إعدادات تحويل النص إلى كلام في جهازك.",
+      voiceUnsupported: "القراءة الصوتية غير متاحة على هذا الجهاز.",
       sayAdd: "زائد",
       saySub: "ناقص",
       sayMul: "ضرب",
       sayDiv: "تقسيم",
       sayEq: "يساوي",
       sayWhat: "كم",
+      privacy: "سياسة الخصوصية",
+      privacyDate: "تاريخ السريان: 31 ديسمبر 2026",
+      policy: [
+        [
+          "من نحن",
+          "تحدي الأرقام (Number Clash) لعبة حساب للاعبين على هاتف واحد، أو للاعب واحد. للأسئلة حول هذه السياسة: solimananas.dev@gmail.com.",
+        ],
+        [
+          "ما الذي يُحفظ على جهازك",
+          "أسماء اللاعبين والإعدادات ونتائج التدريب والنجوم تُحفظ على جهازك فقط، في التخزين المحلي للتطبيق. ولا تُرسل إلى أي جهة.",
+        ],
+        [
+          "ما لا نفعله",
+          "ليس في اللعبة حسابات ولا إعلانات ولا تحليلات ولا تتبّع ولا مشتريات. ولا يستلم المطوّر أي بيانات من التطبيق.",
+        ],
+        [
+          "قراءة الأسئلة بصوت عالٍ",
+          "قراءة الأسئلة بصوت عالٍ اختيارية ومتوقفة افتراضيًا، وتستخدم فقط الأصوات المثبّتة على جهازك التي تعمل دون اتصال. إذا لم يتوفر صوت، يبقى السؤال ظاهرًا على الشاشة ولا يرسله التطبيق إلى خدمة نطق عبر الإنترنت.",
+        ],
+        ["نسخة الويب", "نسخة الويب مستضافة على GitHub Pages، وقد يسجّل GitHub عناوين IP للزوّار."],
+        [
+          "حذف بياناتك",
+          "لحذف كل ما حفظته اللعبة، امسح بيانات التطبيق أو الموقع من إعدادات جهازك، أو احذف التطبيق.",
+        ],
+        ["الأطفال", "تحدي الأرقام مناسبة للأطفال."],
+        ["التواصل", "لأي سؤال، راسلنا على solimananas.dev@gmail.com."],
+      ],
     },
   };
   if (typeof module !== "undefined" && module.exports) {

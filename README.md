@@ -21,7 +21,7 @@ or the higher score when time runs out, wins.
 - Clear feedback: points float up from the tapped answer, and the other side sees "So close!" or "Wait for the next one"
 - Winner gets a crown and confetti; Rematch and Menu are icon buttons both players can read
 - The phone's Back button pauses the match instead of leaving it
-- No ads, no account, works offline as an installable web app
+- No ads, no account, works offline as an installable web app, with a bilingual privacy policy in Settings (also served as `privacy.html`)
 
 See [docs/RESEARCH.md](docs/RESEARCH.md) for the rival review and the full feature plan.
 
@@ -45,8 +45,10 @@ js/questions.js       question generator (also runs in Node)
 js/avatars.js         character art (inline SVG)
 js/game.js            menu, match loop, scoring and power-ups
 sw.js                 offline cache
+privacy.html          public privacy policy (English and Arabic)
+fonts/                self-hosted Baloo Bhaijaan 2 (SIL OFL)
 manifest.webmanifest  install settings
-tests/                Node tests for the question generator and offline cache
+tests/                Node tests for the question generator, offline cache and voice ranking
 ```
 
 Practice progress remains on the device. Invalid or array-shaped saved practice data
@@ -73,3 +75,5 @@ For a layout check, try `448 + 535 = ?` on a narrow phone and rotate it.
 Both players should see the full yellow box inside the white card. With
 read-aloud enabled, check that the speaker stays clear of the equation in
 English and Arabic. Shorter questions should return to full size.
+
+Read-aloud uses only on-device voices for the selected language; if none works, the settings explain how to download an offline voice. The game remains playable without speech. Two-player layout swaps the top player's physical side insets to account for its 180° rotation.

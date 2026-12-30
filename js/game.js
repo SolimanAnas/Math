@@ -599,6 +599,7 @@
 
   let openSheet = null;
   let sheetOpener = null;
+  let privacyParent = null; // the sheet the policy returns to
 
   function pushHistory(tag) {
     try {
@@ -627,8 +628,39 @@
     if (first) first.focus({ preventScroll: true });
   }
 
+  // The policy opens in place of the settings sheet and keeps its single history entry.
+  // Closing it brings settings back; if the Back button already used up that entry, push
+  // a new one so the next Back closes settings as usual.
+  function openPrivacy() {
+    const settingsSheet = openSheet;
+    if (!settingsSheet || settingsSheet.id !== "settingsLayer") return;
+    const policy = t("policy")
+      .map(([h, p]) => `<h3>${esc(h)}</h3><p>${esc(p)}</p>`)
+      .join("");
+    $("#privacyBody").innerHTML = `<p class="date">${esc(t("privacyDate"))}</p>${policy}`;
+    settingsSheet.hidden = true;
+    openSheet = $("#privacyLayer");
+    openSheet.hidden = false;
+    privacyParent = settingsSheet;
+    $("#privacyBody").scrollTop = 0;
+    $("#privacyBody").focus({ preventScroll: true });
+  }
+
+  function closePrivacy(fromBack) {
+    openSheet.hidden = true;
+    openSheet = privacyParent;
+    privacyParent = null;
+    openSheet.hidden = false;
+    if (fromBack) pushHistory("sheet");
+    $("#settingsLayer [data-act='privacy']").focus({ preventScroll: true });
+  }
+
   function hideSheet(fromBack) {
     if (!openSheet) return;
+    if (openSheet.id === "privacyLayer" && privacyParent) {
+      closePrivacy(fromBack);
+      return;
+    }
     const was = openSheet;
     openSheet.hidden = true;
     openSheet = null;
@@ -689,8 +721,10 @@
       case "voice":
         settings.voice = v === "true";
         // A sample right away shows whether this phone has a voice for the language.
-        if (voiceOn()) speak(t("voiceSample"));
-        else hush();
+        if (voiceOn()) {
+          resetVoices();
+          speak(t("voiceSample"));
+        } else hush();
         break;
       case "avatarStep": {
         // Step through the characters, skipping the one the other player has.
@@ -725,6 +759,9 @@
         break;
       case "openSettings":
         showSheet("#settingsLayer");
+        return;
+      case "privacy":
+        openPrivacy();
         return;
       case "op":
         if (settings.ops.includes(v)) {
@@ -773,11 +810,13 @@
     showSheet("#rewardsLayer");
   });
   $("#rewardsLayer").addEventListener("click", onAct);
-  document.querySelectorAll("#settingsLayer, #helpLayer, #rewardsLayer").forEach((layer) =>
-    layer.addEventListener("click", (e) => {
-      if (e.target === layer || e.target.closest("[data-close]")) hideSheet(false);
-    }),
-  );
+  document
+    .querySelectorAll("#settingsLayer, #helpLayer, #rewardsLayer, #privacyLayer")
+    .forEach((layer) =>
+      layer.addEventListener("click", (e) => {
+        if (e.target === layer || e.target.closest("[data-close]")) hideSheet(false);
+      }),
+    );
   document.addEventListener("keydown", (e) => {
     const sheet = openSheet || (!$("#pauseLayer").hidden ? $("#pauseLayer") : null);
     if (!sheet) return;
@@ -787,7 +826,7 @@
       else resume();
     }
     if (e.key !== "Tab") return;
-    const buttons = [...sheet.querySelectorAll("button:not(:disabled)")];
+    const buttons = [...sheet.querySelectorAll("button:not(:disabled), [tabindex='0']")];
     if (buttons.length < 1) return;
     const first = buttons[0],
       last = buttons.at(-1);
@@ -1110,51 +1149,64 @@
     return text + (settings.lang === "ar" ? "؟" : "?");
   }
 
-  // Phones and browsers ship many voices; pick the most natural-sounding one for the
-  // language, and stay away from the old robotic and novelty voices.
+  // Only use explicitly on-device voices. Prefer natural-sounding local voices,
+  // but a robotic local voice is better than sending a question to an online engine.
+  // <voice-ranking>
   const NATURAL = /natural|neural|enhanced|premium|online|wavenet|siri/i;
   const GOOD_ENGINE = /google|samsung|microsoft|apple/i;
   const ROBOTIC =
     /espeak|compact|eloquence|pico|robot|zarvox|trinoids|whisper|wobble|bells|boing|bubbles|cellos|organ|jester|superstar|bad news|good news|bahh|albert|fred|junior|ralph/i;
   const PREFERRED = { en: ["en-us", "en-gb", "en-au"], ar: ["ar-sa", "ar-ae", "ar-eg", "ar-xa"] };
-  const voiceCache = {};
+  const ROBOTIC_PENALTY = 100;
+
+  const voiceKey = (v) => v.voiceURI || v.name;
 
   function voiceScore(v, lang) {
-    const code = v.lang.toLowerCase().replace("_", "-");
-    if (!code.startsWith(lang)) return -Infinity;
+    const code = String(v.lang || "")
+      .toLowerCase()
+      .replace("_", "-");
+    if (code !== lang && !code.startsWith(lang + "-")) return -Infinity;
     let score = 0;
     const rank = PREFERRED[lang].indexOf(code);
     if (rank >= 0) score += 3 - rank;
     if (NATURAL.test(v.name)) score += 6;
     if (GOOD_ENGINE.test(v.name)) score += 3;
-    if (!v.localService) score += 1;
-    if (ROBOTIC.test(v.name)) score -= 20;
+    if (ROBOTIC.test(v.name)) score -= ROBOTIC_PENALTY;
     return score;
   }
 
+  // Usable local voices, best first. Unknown or online voices are never selected.
+  function rankVoices(voices, lang, { failed = new Set() } = {}) {
+    return voices
+      .map((v) => ({ v, score: voiceScore(v, lang) }))
+      .filter(({ v, score }) => score > -Infinity && !failed.has(voiceKey(v)))
+      .filter(({ v }) => v.localService === true)
+      .sort((a, b) => b.score - a.score)
+      .map(({ v }) => v);
+  }
+  // </voice-ranking>
+
+  const failedVoices = new Set();
+  const speechBroken = {};
+
   function bestVoice(lang) {
-    if (lang in voiceCache) return voiceCache[lang];
-    const voices = synth ? synth.getVoices() : [];
-    if (!voices.length) return null; // not loaded yet; try again next time
-    let best = null;
-    let top = -Infinity;
-    voices.forEach((v) => {
-      const sc = voiceScore(v, lang);
-      if (sc > top) {
-        top = sc;
-        best = v;
-      }
-    });
-    voiceCache[lang] = best;
-    return best;
+    try {
+      return rankVoices(synth ? synth.getVoices() : [], lang, { failed: failedVoices })[0] || null;
+    } catch {
+      return null;
+    }
+  }
+
+  // The voice list can arrive asynchronously or change after installing a voice.
+  function resetVoices() {
+    failedVoices.clear();
+    delete speechBroken.en;
+    delete speechBroken.ar;
+    voiceNotice();
   }
 
   if (synth && synth.addEventListener) {
-    synth.addEventListener("voiceschanged", () => {
-      delete voiceCache.en;
-      delete voiceCache.ar;
-      if (!$("#settingsLayer").hidden) voiceNotice();
-    });
+    synth.addEventListener("voiceschanged", resetVoices);
   }
 
   function speechLang() {
@@ -1165,25 +1217,53 @@
   function voiceNotice() {
     const note = $("#voiceNotice");
     if (!note) return;
-    const missing = voiceOn() && synth.getVoices().length > 0 && !bestVoice(speechLang());
-    note.textContent = missing ? t("noVoice") : "";
-    note.hidden = !missing;
+    const lang = speechLang();
+    const missing = settings.voice && (!bestVoice(lang) || !!speechBroken[lang]);
+    note.textContent = !synth ? t("voiceUnsupported") : missing ? t("noVoice") : "";
+    note.hidden = !!synth && !missing;
   }
 
-  function speak(text) {
-    if (!synth) return;
+  let speakId = 0;
+
+  // If a voice fails, remember it and retry the same text once with the next best one.
+  function speak(text, retried = false) {
+    if (!voiceOn()) return;
+    const id = ++speakId;
     synth.cancel();
     const lang = speechLang();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === "ar" ? "ar-SA" : "en-US";
     const voice = bestVoice(lang);
-    if (voice) {
+    if (!voice) {
+      voiceNotice();
+      return; // Never use the browser's unspecified default voice.
+    }
+
+    const onFailure = (error) => {
+      if (error === "canceled" || error === "interrupted" || id !== speakId || !voiceOn()) return;
+      failedVoices.add(voiceKey(voice));
+      if (!retried && bestVoice(lang)) {
+        speak(text, true);
+        return;
+      }
+      speechBroken[lang] = true;
+      voiceNotice();
+    };
+    try {
+      const u = new SpeechSynthesisUtterance(text);
       u.voice = voice;
       u.lang = voice.lang;
+      u.rate = 0.95;
+      u.pitch = 1;
+      u.onstart = () => {
+        if (id === speakId && speechBroken[lang]) {
+          delete speechBroken[lang];
+          voiceNotice();
+        }
+      };
+      u.onerror = (e) => onFailure(e.error);
+      synth.speak(u);
+    } catch {
+      onFailure("synthesis-failed");
     }
-    u.rate = 0.95;
-    u.pitch = 1;
-    synth.speak(u);
   }
 
   function speakQuestion() {
@@ -1191,6 +1271,7 @@
   }
 
   function hush() {
+    ++speakId; // Ignore late errors from cancelled questions.
     if (synth) synth.cancel();
   }
 
@@ -1745,7 +1826,11 @@
   if (!settings.seenHelp) showSheet("#helpLayer");
 
   try {
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
+    if (
+      "serviceWorker" in navigator &&
+      location.protocol === "https:" &&
+      window.Capacitor?.isNativePlatform?.() !== true
+    ) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
   } catch {

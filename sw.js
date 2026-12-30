@@ -1,9 +1,10 @@
 /* Offline cache for Number Clash. Bump VERSION when files change. */
 const CACHE_PREFIX = "number-clash-v";
-const VERSION = `${CACHE_PREFIX}13`;
+const VERSION = `${CACHE_PREFIX}14`;
 const FILES = [
   "./",
   "index.html",
+  "privacy.html",
   "css/style.css",
   "js/i18n.js",
   "js/questions.js",
@@ -11,6 +12,10 @@ const FILES = [
   "js/rewards.js",
   "js/avatars.js",
   "js/game.js",
+  "fonts/baloo-arabic.woff2",
+  "fonts/baloo-latin.woff2",
+  "fonts/baloo-latin-ext.woff2",
+  "fonts/baloo-vietnamese.woff2",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-maskable.svg",
