@@ -44,4 +44,18 @@ for (let n = 0; n < 200; n++) {
 }
 assert.ok(seen > 40, `7 × 8 came up ${seen} times in 200 one-fact rounds`);
 
+// Damaged stored stats count as zero instead of throwing or giving NaN.
+for (const bad of [7, "x", null, {}, { right: "a", wrong: NaN }, []]) {
+  const damaged = { "7x8": bad };
+  assert.equal(P.makeRound(7, damaged, 20).length, 20);
+  assert.ok(P.weight(damaged, 7, 8) >= 0.5);
+  assert.deepEqual(P.toWork(damaged), []);
+  assert.equal(P.record(damaged, 8, 7, false, 100), true);
+  assert.deepEqual(damaged["7x8"], { right: 0, wrong: 1, slow: 0 });
+}
+const partial = { "7x8": { wrong: 2 } };
+assert.equal(P.record(partial, 7, 8, true, 100), false);
+assert.deepEqual(partial["7x8"], { right: 1, wrong: 2, slow: 0 });
+assert.deepEqual(P.toWork({ "2x3": null, "7x8": { wrong: 1 }, "4x5": 5 }), [[7, 8]]);
+
 console.log("practice: rounds, questions and weak-fact weighting passed");
